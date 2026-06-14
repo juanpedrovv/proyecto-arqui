@@ -1,0 +1,26 @@
+# Binarios compilados por Icarus Verilog
+build/
+*.out
+*.vvp
+
+# Waveforms generados por la simulacion (se regeneran con tools/run_all.ps1).
+# Las sesiones de GTKWave (.gtkw) si se versionan.
+waves/*.vcd
+
+# Archivos intermedios de LaTeX (el .tex, el .pdf y el .md si se versionan)
+informe/*.aux
+informe/*.log
+informe/*.out
+informe/*.toc
+informe/*.fls
+informe/*.fdb_latexmk
+informe/*.bbl
+informe/*.blg
+informe/*.synctex*
+
+# Archivos del sistema operativo / OneDrive
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+.vscode/

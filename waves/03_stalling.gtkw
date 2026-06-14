@@ -1,0 +1,18 @@
+[*] GTKWave save file - generado para el informe E1
+[dumpfile] "C:\Users\juanp\OneDrive\Escritorio\proyecto-arqui-parte1\waves\03_stalling.vcd"
+[timestart] 0
+@28
+tb_prog3.t.clk
+@22
+tb_prog3.t.dut.rvpipe.PCF[31:0]
+tb_prog3.t.dut.rvpipe.InstrD[31:0]
+@28
+tb_prog3.t.dut.rvpipe.StallF
+tb_prog3.t.dut.rvpipe.FlushD
+tb_prog3.t.dut.rvpipe.FlushE
+tb_prog3.t.dut.rvpipe.PCSrcE
+@22
+tb_prog3.t.dut.rvpipe.ForwardAE[1:0]
+tb_prog3.t.dut.rvpipe.ForwardBE[1:0]
+tb_prog3.t.dut.rvpipe.RdW[4:0]
+tb_prog3.t.dut.rvpipe.dp.ResultW[31:0]
