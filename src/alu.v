@@ -27,6 +27,5 @@ module alu(input  [31:0] a, b,
     endcase
 
   assign zero = (result == 32'b0);
-  // solo lo usa slt (y siempre resta), por eso no va el isAddSub del libro
   assign v = ~(alucontrol[0] ^ a[31] ^ b[31]) & (a[31] ^ sum[31]);
 endmodule

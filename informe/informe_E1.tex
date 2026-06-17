@@ -1,7 +1,6 @@
 % Informe E1 - Proyecto 2 - Arquitectura de Computadoras
-% Compilar con pdflatex (2 pasadas) o subir a Overleaf.
-% La figura usa figure7_61.png de fuentes/libro/Figures/.
-% >>> Completar los datos entre corchetes [ ] de la portada (integrantes, profesor, universidad).
+% Compilar con pdflatex (2 pasadas) o subir a Prism/Overleaf.
+% Todas las imagenes estan en la carpeta img/ (basta con subir esa carpeta).
 
 \documentclass[11pt,a4paper]{article}
 
@@ -20,7 +19,7 @@
 \usepackage{hyperref}
 \hypersetup{hidelinks}
 
-\graphicspath{{../fuentes/libro/Figures/}{fuentes/libro/Figures/}}
+\graphicspath{{img/}{informe/img/}}
 
 \definecolor{griscom}{rgb}{0.40,0.50,0.40}
 \definecolor{grisfondo}{rgb}{0.97,0.97,0.97}
@@ -28,7 +27,7 @@
 \lstdefinestyle{verilog}{
   language=Verilog,
   basicstyle=\ttfamily\footnotesize,
-  commentstyle=\color{griscom}\itshape,
+  commentstyle=\color{griscom},
   keywordstyle=\bfseries,
   backgroundcolor=\color{grisfondo},
   frame=single,
@@ -48,10 +47,6 @@
 }
 \lstset{style=verilog}
 
-\title{}
-\author{}
-\date{}
-
 \begin{document}
 
 % ===================== PORTADA =====================
@@ -59,87 +54,64 @@
 \centering
 \vspace*{1cm}
 
-{\large [Universidad] \par}            % <-- completar
-{\large [Facultad / Escuela] \par}     % <-- completar
-\vspace{0.4cm}
+{\large Universidad de Ingeniería y Tecnología (UTEC) \par}
 {\large Curso: Arquitectura de Computadoras \par}
 
-\vspace{2.5cm}
+\vspace{0.8cm}
+\includegraphics[width=0.32\textwidth]{utec-logo}
+
+\vspace{1.4cm}
 {\huge\bfseries Proyecto 2 -- Parte 1 (E1) \par}
-\vspace{0.6cm}
-{\Large Procesador RISC-V con pipeline de 5 etapas \\[2pt]
-y hazard unit \par}
+\vspace{0.5cm}
+{\Large Procesador RISC-V con pipeline de 5 etapas y hazard unit \par}
 
-\vspace{2.5cm}
-{\large \textbf{Integrantes:} \par}
+\vspace{2cm}
+{\large Integrantes: \par}
 \vspace{0.2cm}
-{\large [Apellidos, Nombres] \par}     % <-- completar
-{\large [Apellidos, Nombres] \par}     % <-- completar
-{\large [Apellidos, Nombres] \par}     % <-- completar
+{\large Ramos Bonilla, Miguel Angel \quad (202210276) \par}
+{\large Vásquez Vilchez, Juan Pedro \quad (202110380) \par}
+{\large Najarro Mancco, Christopher Eloy \quad (202010496) \par}
 
-\vspace{1.5cm}
-{\large \textbf{Profesor:} [Nombre del profesor] \par}  % <-- completar
+\vspace{1.2cm}
+{\large Profesor: Williams Valencia, Carlos Eduardo \par}
 
 \vfill
-{\large Junio de 2026 \par}
+{\large Ciclo 2026-1 \par}
 \end{titlepage}
 
 % ===================== RESUMEN =====================
 \section*{Resumen}
 
-En este proyecto diseñamos e implementamos en Verilog un procesador RISC-V con pipeline de 5
-etapas, capaz de ejecutar las instrucciones del Cuadro~1 del enunciado. Partimos del procesador
-single-cycle que aparece en el libro de Harris \& Harris y lo dividimos en cinco etapas,
-agregándole los registros de pipeline y una hazard unit que se encarga de los hazards. Para
-comprobar que funciona, escribimos cuatro programas de prueba y los simulamos. Además, para
-demostrar que la hazard unit realmente hace falta, volvimos a correr los mismos programas con esa
-unidad desactivada: como se esperaba, los programas con dependencias dan resultados incorrectos
-sin ella.
+En este proyecto implementamos en Verilog un procesador RISC-V con pipeline de cinco etapas que
+ejecuta las instrucciones que pedía el proyecto. Partimos del procesador single-cycle del
+libro de Harris y Harris, lo dividimos en cinco etapas con sus registros de pipeline y le agregamos
+una hazard unit para resolver los hazards. Para probarlo escribimos cuatro programas y los
+simulamos. Para mostrar que la hazard unit hace falta, corrimos los mismos programas con esa unidad
+desactivada: los que tienen dependencias dan resultados incorrectos sin ella.
 
 \tableofcontents
 \newpage
 
-% ===================== 1. OBJETIVOS =====================
-\section{Objetivos}
-
-\textbf{Objetivo general.} Diseñar, implementar y simular un procesador RISC-V con pipeline de 5
-etapas que ejecute correctamente las instrucciones del Cuadro~1, incluyendo una hazard unit que
-resuelva los hazards de datos y de control.
-
-\textbf{Objetivos específicos.}
-\begin{itemize}[nosep]
-  \item Tomar el procesador single-cycle del libro y armar el pipeline con las etapas Fetch,
-        Decode, Execute, Memory y Writeback.
-  \item Identificar qué instrucciones del Cuadro~1 no estaban en el procesador del libro y
-        agregarlas con la menor cantidad de cambios posible.
-  \item Implementar el forwarding, el stalling y el flushing para que las instrucciones que
-        dependen unas de otras den el resultado correcto.
-  \item Escribir programas de prueba que aíslen cada tipo de hazard, para poder verlos por
-        separado.
-  \item Demostrar, apagando la hazard unit, que sin ella los programas con dependencias fallan.
-\end{itemize}
-
-% ===================== 2. MARCO TEORICO =====================
+% ===================== 1. MARCO TEORICO =====================
 \section{Marco teórico}
 
 \subsection{Del single-cycle al pipeline}
 
-El procesador single-cycle ejecuta una instrucción completa en cada ciclo de reloj. El problema es
-que el reloj tiene que durar lo que tarda el camino más largo de toda la instrucción: buscar la
-instrucción, leer los registros, pasar por la ALU, acceder a memoria y escribir el resultado. Como
-ese camino es largo, el reloj queda lento.
+El procesador single-cycle ejecuta una instrucción completa en cada ciclo de reloj. El problema
+es que el reloj tiene que durar lo que tarda el camino más largo de la instrucción: buscarla, leer
+los registros, pasar por la ALU, acceder a memoria y escribir el resultado. Como ese camino es
+largo, el reloj queda lento.
 
-La idea del pipeline es partir ese camino en cinco etapas y poner un registro entre cada par
-de etapas. Así, mientras una instrucción está en la etapa de memoria, otra puede estar en la ALU,
-otra leyendo registros, y así sucesivamente. En total puede haber cinco instrucciones avanzando al
-mismo tiempo, una en cada etapa. Cada instrucción por separado no termina más rápido, pero como
-sale una nueva instrucción casi en cada ciclo, en conjunto el procesador termina muchas más
-instrucciones por segundo, y el reloj puede ser bastante más rápido.
+El pipeline parte ese camino en cinco etapas y pone un registro entre cada par de etapas. Así,
+mientras una instrucción está en la etapa de memoria, otra puede estar en la ALU y otra leyendo
+registros. Pueden avanzar hasta cinco instrucciones a la vez, una en cada etapa. Cada instrucción
+por separado no termina más rápido, pero como sale una nueva casi en cada ciclo, el procesador
+termina más instrucciones por segundo y el reloj puede ser más rápido.
 
 \subsection{Las cinco etapas}
 
-Cada señal del procesador lleva una letra al final que indica en qué etapa está
-(\texttt{InstrD} está en Decode, \texttt{ALUResultM} está en Memory, etc.). Las etapas son:
+Cada señal lleva una letra al final que indica en qué etapa está (por ejemplo, \texttt{InstrD} está
+en Decode y \texttt{ALUResultM} está en Memory). Las etapas son estas:
 
 \begin{table}[H]
 \centering
@@ -159,51 +131,122 @@ Cada señal del procesador lleva una letra al final que indica en qué etapa est
 
 \subsection{Qué es un hazard}
 
-Como hay varias instrucciones avanzando a la vez, a veces una instrucción necesita un dato que
-otra anterior todavía no terminó de calcular o de escribir. A esto se le llama hazard. Hay dos
-tipos que nos interesan:
+Como hay varias instrucciones avanzando a la vez, a veces una instrucción necesita un dato que otra
+anterior todavía no terminó de calcular o de escribir. A eso se le llama hazard. Nos interesan dos
+tipos:
 
 \begin{itemize}[nosep]
-  \item \textbf{Hazard de datos (RAW).} Una instrucción quiere leer un registro que una
-        instrucción anterior todavía no escribió.
-  \item \textbf{Hazard de control.} Después de un branch no sabemos cuál es la siguiente
-        instrucción a buscar, porque la decisión del branch recién se toma en Execute.
+  \item Hazard de datos (RAW): una instrucción quiere leer un registro que una instrucción anterior
+        todavía no escribió.
+  \item Hazard de control: después de un branch no sabemos cuál es la siguiente instrucción que hay
+        que buscar, porque la decisión del branch recién se toma en Execute.
 \end{itemize}
 
-La hazard unit es la que detecta estas situaciones y las resuelve. El diseño completo del
-procesador, con esta unidad incluida, es el de la Figura~\ref{fig:datapath}.
+La hazard unit detecta estas situaciones y las resuelve. El diseño completo del procesador, con esa
+unidad incluida, es el de la Figura~\ref{fig:datapath}.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.95\linewidth]{figure7_61}
-\caption{Datapath del procesador con pipeline y la hazard unit. Tomado de Harris \& Harris,
-\textit{Digital Design and Computer Architecture, RISC-V Edition}, Fig.~7.61.}
+\caption{Datapath del procesador con pipeline y la hazard unit. Tomado de Harris y Harris, Digital
+Design and Computer Architecture (RISC-V Edition), Fig.~7.61.}
 \label{fig:datapath}
 \end{figure}
 
-% ===================== 3. DISENO Y DECISIONES =====================
-\section{Diseño del procesador y decisiones que tomamos}
+% ===================== 2. DISENO =====================
+\section{Diseño del procesador}
 
-Decidimos no empezar de cero, sino partir del procesador single-cycle del libro, que ya trae
-listos la ALU, el register file, el extend, los multiplexores y los flip-flops. Sobre esa base
-hicimos dos cosas: armamos el pipeline (le agregamos los registros entre etapas) y le agregamos lo
-que faltaba para cubrir todo el Cuadro~1. En esta sección explicamos cada decisión y, sobre todo,
-por qué la tomamos.
+No empezamos de cero: partimos del procesador single-cycle del libro, que ya trae la ALU, el banco
+de registros, el extensor de inmediatos, los multiplexores y los flip-flops. Sobre esa base hicimos
+dos cosas: armamos el pipeline (agregando los registros entre etapas) y completamos lo que faltaba
+para cubrir todas las instrucciones pedidas.
+
+\subsection{Instrucciones que soporta el procesador}
+
+El Cuadro~\ref{tab:isa} lista todas las instrucciones que ejecuta el procesador, con su tipo de
+formato, su opcode, el control de la ALU que usan y lo que hace cada una.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{l l l l p{5.4cm}}
+\toprule
+Instrucción & Tipo & Opcode & ALUControl & Qué hace \\
+\midrule
+\texttt{add}  & R & \texttt{0110011} & \texttt{0000} & rd = rs1 + rs2 \\
+\texttt{sub}  & R & \texttt{0110011} & \texttt{0001} & rd = rs1 - rs2 \\
+\texttt{and}  & R & \texttt{0110011} & \texttt{0010} & AND bit a bit \\
+\texttt{or}   & R & \texttt{0110011} & \texttt{0011} & OR bit a bit \\
+\texttt{xor}  & R & \texttt{0110011} & \texttt{0100} & XOR bit a bit \\
+\texttt{slt}  & R & \texttt{0110011} & \texttt{0101} & rd = 1 si rs1 es menor que rs2 \\
+\texttt{sll}  & R & \texttt{0110011} & \texttt{0110} & corrimiento a la izquierda \\
+\texttt{srl}  & R & \texttt{0110011} & \texttt{0111} & corrimiento a la derecha (lógico) \\
+\texttt{sra}  & R & \texttt{0110011} & \texttt{1000} & corrimiento a la derecha (aritmético) \\
+\midrule
+\texttt{addi} & I & \texttt{0010011} & \texttt{0000} & rd = rs1 + inmediato \\
+\texttt{andi} & I & \texttt{0010011} & \texttt{0010} & AND con el inmediato \\
+\texttt{ori}  & I & \texttt{0010011} & \texttt{0011} & OR con el inmediato \\
+\texttt{xori} & I & \texttt{0010011} & \texttt{0100} & XOR con el inmediato \\
+\texttt{slli} & I & \texttt{0010011} & \texttt{0110} & corrimiento a la izquierda \\
+\texttt{srli} & I & \texttt{0010011} & \texttt{0111} & corrimiento a la derecha (lógico) \\
+\texttt{srai} & I & \texttt{0010011} & \texttt{1000} & corrimiento a la derecha (aritmético) \\
+\midrule
+\texttt{lw}   & I & \texttt{0000011} & \texttt{0000} & rd = Mem[rs1 + inmediato] \\
+\texttt{sw}   & S & \texttt{0100011} & \texttt{0000} & Mem[rs1 + inmediato] = rs2 \\
+\midrule
+\texttt{beq}  & B & \texttt{1100011} & \texttt{0001} & salta si rs1 y rs2 son iguales \\
+\texttt{bne}  & B & \texttt{1100011} & \texttt{0001} & salta si rs1 y rs2 son distintos \\
+\texttt{blt}  & B & \texttt{1100011} & \texttt{0101} & salta si rs1 es menor que rs2 \\
+\texttt{bge}  & B & \texttt{1100011} & \texttt{0101} & salta si rs1 es mayor o igual que rs2 \\
+\midrule
+\texttt{jal}  & J & \texttt{1101111} & ---          & salta y guarda PC+4 en rd \\
+\texttt{jalr} & I & \texttt{1100111} & \texttt{0000} & salta a rs1 + inmediato y guarda PC+4 en rd \\
+\texttt{lui}  & U & \texttt{0110111} & \texttt{1001} & rd = inmediato en los 20 bits de arriba \\
+\bottomrule
+\end{tabular}
+\caption{Instrucciones que ejecuta el procesador.}
+\label{tab:isa}
+\end{table}
+
+\subsection{Cómo está organizado el código}
+
+El código está separado en archivos, con un módulo por archivo. El módulo \texttt{top} junta el
+procesador con las dos memorias. El procesador en sí es el módulo \texttt{riscvpipelined}, que
+integra tres bloques: el controlador, el datapath y la hazard unit. El controlador, a su vez, usa el
+\texttt{maindec} (que decodifica el opcode) y el \texttt{aludec} (que decide qué operación hace la
+ALU).
+
+\begin{table}[H]
+\centering
+\begin{tabular}{l p{9.5cm}}
+\toprule
+Módulo & Qué hace \\
+\midrule
+\texttt{top}            & Conecta el procesador con la memoria de instrucciones y la de datos. \\
+\texttt{riscvpipelined} & El procesador; integra el controlador, el datapath y la hazard unit. \\
+\texttt{controller}     & Arma las señales de control; contiene el \texttt{maindec} y el \texttt{aludec}. \\
+\texttt{datapath}       & Tiene la ALU, el register file, el extensor de inmediatos y los multiplexores. \\
+\texttt{hazard}         & La hazard unit: forwarding, stalling y flushing. \\
+\texttt{imem}, \texttt{dmem} & La memoria de instrucciones y la de datos. \\
+\bottomrule
+\end{tabular}
+\caption{Módulos principales del código Verilog.}
+\end{table}
 
 \subsection{Las instrucciones que tuvimos que agregar}
 
 El procesador del libro soporta \texttt{add, sub, and, or, addi, andi, ori, lw, sw, beq} y
-\texttt{jal}. El Cuadro~1 pide bastantes más, así que comparamos las dos listas y vimos que con
-cinco cambios alcanzaba. Tratamos de que fueran los mínimos para no complicar el diseño.
+\texttt{jal}. El proyecto pide bastantes más (Cuadro~\ref{tab:isa}), así que comparamos las dos listas y vimos que con cinco
+cambios alcanzaba. Tratamos de que fueran los mínimos para no complicar el diseño.
 
 \subsubsection*{Cambio 1: la ALU pasó de 3 a 4 bits de control}
 
-El Cuadro~1 agrega \texttt{xor/xori}, los shifts \texttt{sll/srl/sra} (con sus versiones
-inmediatas) y \texttt{lui}. La ALU del libro usa 3 bits de control, con los que solo entran 5
-operaciones. Nosotros necesitábamos 10. Por eso decidimos pasar el control de la ALU a 4 bits: era
-la forma más directa de tener lugar para todas las operaciones nuevas sin tocar el resto del
-diseño. Dejamos igual el sumador del libro (que sirve para \texttt{add}, \texttt{sub} y la
-comparación \texttt{slt}) y solo agregamos los casos nuevos.
+El proyecto agrega \texttt{xor/xori}, los corrimientos \texttt{sll/srl/sra} (con sus versiones
+inmediatas) y \texttt{lui}. La ALU del libro usa 3 bits de control y con eso solo entran cinco
+operaciones; nosotros necesitábamos diez. Por eso pasamos el control de la ALU a 4 bits, que era la
+forma más directa de tener lugar para las operaciones nuevas sin tocar el resto del diseño. Dejamos
+igual el sumador del libro (que sirve para \texttt{add}, \texttt{sub} y la comparación \texttt{slt})
+y solo agregamos los casos nuevos.
 
 \begin{table}[H]
 \centering
@@ -243,20 +286,19 @@ always @* case (alucontrol)
 
 \subsubsection*{Cambio 2: inmediato tipo U para \texttt{lui}}
 
-La instrucción \texttt{lui} usa el formato U, que no es ninguno de los cuatro formatos (I, S, B,
-J) que arma el extensor del libro. Como solo había que agregar un formato más, le agregamos un
-quinto caso al extensor; eso hizo que la señal \texttt{ImmSrc} pasara de 2 a 3 bits. La
-\texttt{lui} se ejecuta haciendo que la ALU deje pasar el inmediato, así que no necesitó ningún
-registro nuevo.
+La instrucción \texttt{lui} usa el formato U, que no es ninguno de los cuatro formatos (I, S, B, J)
+que arma el extensor del libro. Le agregamos un quinto caso al extensor, con lo que la señal
+\texttt{ImmSrc} pasó de 2 a 3 bits. La \texttt{lui} se ejecuta haciendo que la ALU deje pasar el
+inmediato, así que no necesitó ningún registro nuevo.
 
 \subsubsection*{Cambio 3: los branches \texttt{bne}, \texttt{blt} y \texttt{bge}}
 
-El procesador del libro solo resuelve \texttt{beq}, con la condición \verb!PCSrc = Branch & Zero | Jump!.
-Nosotros necesitábamos cuatro tipos de branch. Para no tener que sacar más banderas de la ALU, se
-nos ocurrió reusar lo que ya teníamos: para \texttt{beq} y \texttt{bne} la ALU hace una resta, y
-para \texttt{blt} y \texttt{bge} hace la comparación \texttt{slt}. Con eso, decidir si el branch se
-toma es solo mirar la señal \texttt{Zero}. Lo único que hicimos fue llevar el campo \texttt{funct3}
-hasta Execute para saber cuál de los cuatro branches es:
+El procesador del libro solo resuelve \texttt{beq}, con la condición
+\verb!PCSrc = Branch & Zero | Jump!. Nosotros necesitábamos cuatro tipos de branch. Para no sacar más
+banderas de la ALU, reusamos lo que ya teníamos: para \texttt{beq} y \texttt{bne} la ALU hace una
+resta, y para \texttt{blt} y \texttt{bge} hace la comparación \texttt{slt}. Con eso, decidir si el
+branch se toma es solo mirar la señal \texttt{Zero}. Lo único que agregamos fue llevar el campo
+\texttt{funct3} hasta Execute para saber cuál de los cuatro branches es:
 
 \begin{lstlisting}[style=verilog]
 case (funct3E)
@@ -268,8 +310,8 @@ endcase
 assign PCSrcE = (BranchE & BranchTakenE) | JumpE;
 \end{lstlisting}
 
-La razón de hacerlo así fue mantener el diseño simple: en vez de agregar comparadores nuevos,
-reusamos la resta y la \texttt{slt} que la ALU ya sabía hacer.
+De esta forma no agregamos comparadores nuevos: reusamos la resta y la \texttt{slt} que la ALU ya
+sabía hacer.
 
 \subsubsection*{Cambio 4: \texttt{jalr}}
 
@@ -290,46 +332,28 @@ destino.
 Por último, agregamos la fila de \texttt{lui} en el main decoder, para que active la escritura en
 registro, elija el inmediato tipo U y haga que la ALU deje pasar el inmediato.
 
-\subsection{Por qué el register file escribe en el flanco de bajada}
+\subsection{El NOP por defecto del decoder}
 
-Esta fue una de las decisiones más importantes y que más nos costó entender. El register file se
-lee en Decode pero se escribe en Writeback. Eso significa que una instrucción que está escribiendo
-en Writeback y otra que está leyendo en Decode pueden tocar el mismo registro en el mismo ciclo.
-Si el register file escribiera en el flanco de subida (igual que todo lo demás), la instrucción
-que lee se llevaría el valor viejo.
+Cuando el programa termina, el PC sigue avanzando y empieza a leer posiciones de memoria que están
+en cero. En el procesador single-cycle eso no importaba, pero en el pipeline esas
+``instrucciones'' en cero entran igual. Por eso el decoder, ante un opcode que no reconoce, devuelve
+todo en cero, es decir, un NOP (una instrucción que no hace nada). Así, lo que se lee después del
+programa no escribe en registros ni en memoria, y no ensucia el resultado.
 
-Para resolverlo, hicimos que el register file escriba en el flanco de \textbf{bajada}: así escribe
-en la primera mitad del ciclo y la lectura, en la segunda mitad, ya ve el valor nuevo. Gracias a
-esto, las dependencias que están separadas por 3 instrucciones o más se arreglan solas, y la
-hazard unit solo se tiene que preocupar por las dependencias de distancia 1 y 2.
-
-\begin{lstlisting}[style=verilog]
-always @(negedge clk) begin
-  if (we3) rf[a3] <= wd3;
-end
-\end{lstlisting}
-
-\subsection{Por qué el decoder devuelve un NOP por defecto}
-
-Cuando el programa termina, el PC sigue avanzando y empieza a buscar posiciones de memoria que
-están en cero. En el single-cycle esto no importa, pero en el pipeline esas ``instrucciones'' en
-cero entran al pipeline. Por eso decidimos que, ante un opcode que no reconoce, el decoder
-devuelva todo en cero, es decir, un NOP (una instrucción que no hace nada). Así, lo que se busca
-después del programa no escribe en registros ni en memoria, y no ensucia el resultado.
-
-% ===================== 4. HAZARD UNIT =====================
+% ===================== 3. HAZARD UNIT =====================
 \section{Hazard unit}
 
-La hazard unit es un bloque combinacional. Lo bueno es que las instrucciones nuevas del Cuadro~1
-no traen ningún hazard nuevo: todas o calculan su resultado en Execute (y entonces se les puede
-hacer forwarding) o son un \texttt{lw} (y entonces hay que hacer stall). Por eso pudimos usar las
-mismas ecuaciones del libro. Tiene tres tareas: forwarding, stalling y flushing.
+La hazard unit es un bloque combinacional. Las instrucciones nuevas no traen ningún
+hazard nuevo: todas calculan su resultado en Execute (y entonces se les puede hacer forwarding) o son
+un \texttt{lw} (y entonces hay que hacer stall). Por eso pudimos usar las mismas
+ecuaciones del libro. La unidad tiene tres tareas: forwarding, stalling y flushing.
 
 \subsection{Forwarding}
 
 La idea es: si el dato que una instrucción necesita ya está calculado más adelante en el pipeline
 (en Memory o en Writeback), no esperamos a que llegue al register file, sino que lo mandamos
-directo a la entrada de la ALU. Pusimos dos multiplexores delante de la ALU, uno por cada operando:
+directo a la entrada de la ALU. Para eso pusimos dos multiplexores delante de la ALU, uno por cada
+operando:
 
 \begin{lstlisting}[style=verilog]
 // SrcAE
@@ -339,17 +363,17 @@ else                                              ForwardAE = 2'b00;  // sin for
 // SrcBE: igual pero con Rs2E
 \end{lstlisting}
 
-Las reglas que seguimos: solo se hace forwarding si la instrucción de adelante de verdad va a
-escribir un registro; ese registro tiene que ser el mismo; el registro \texttt{x0} nunca se
-forwardea (siempre vale 0); y si el dato está disponible tanto en Memory como en Writeback, gana
-Memory, porque es la instrucción más nueva.
+Las reglas son: solo se hace forwarding si la instrucción de adelante de verdad va a escribir un
+registro y si es el mismo registro; al registro \texttt{x0} nunca se le hace forwarding (siempre vale
+0); y si el dato está disponible en Memory y en Writeback a la vez, gana Memory, porque es la
+instrucción más nueva.
 
 \subsection{Stalling}
 
-El forwarding no siempre alcanza. El caso típico es el \textbf{load-use}: un \texttt{lw} no tiene
-el dato hasta el final de la etapa Memory, así que la instrucción que viene justo detrás y lo usa
-no puede recibirlo a tiempo. La única salida es hacer stall del pipeline un ciclo (meter una
-burbuja) y dejar que el dato se pueda forwardear al ciclo siguiente.
+El forwarding no siempre alcanza. El caso típico es el load-use: un \texttt{lw} no tiene el dato
+hasta el final de la etapa Memory, así que la instrucción que viene justo detrás y lo usa no puede
+recibirlo a tiempo. La única salida es hacer stall del pipeline un ciclo (meter una burbuja) para que
+al ciclo siguiente ya se le pueda hacer forwarding al dato.
 
 \begin{lstlisting}[style=verilog]
 assign lwStall = ResultSrcE0 & ((Rs1D == RdE) | (Rs2D == RdE));
@@ -357,14 +381,14 @@ assign StallF  = lwStall;   // congela el PC y el registro IF/ID
 assign StallD  = lwStall;
 \end{lstlisting}
 
-La señal \texttt{ResultSrcE0} vale 1 cuando la instrucción que está en Execute es un \texttt{lw}.
-Si su registro destino es uno de los que va a leer la instrucción que está en Decode, hacemos
-stall un ciclo.
+La señal \texttt{ResultSrcE0} vale 1 cuando la instrucción que está en Execute es un \texttt{lw}. Si
+su registro destino es uno de los que va a leer la instrucción que está en Decode, hacemos stall un
+ciclo.
 
 \subsection{Flushing}
 
-Cuando un branch se toma, las dos instrucciones que ya habíamos buscado detrás del branch no
-deberían ejecutarse. Para eso les hacemos flush: las convertimos en burbujas.
+Cuando un branch se toma, las dos instrucciones que ya habíamos buscado detrás de él no deberían
+ejecutarse. Para eso les hacemos flush: las convertimos en burbujas.
 
 \begin{lstlisting}[style=verilog]
 assign FlushD = PCSrcE;             // flush de la instruccion de Decode cuando hay branch
@@ -374,32 +398,54 @@ assign FlushE = lwStall | PCSrcE;   // burbuja del stall, o flush por branch
 \subsection{Qué le agregamos al datapath}
 
 Para que todo esto funcione, a algunos registros del pipeline les agregamos entradas extra: al PC y
-al registro IF/ID les pusimos un \textit{enable} para poder congelarlos durante un stall, y a los
-registros IF/ID e ID/EX les pusimos un \textit{clear} para poder vaciarlos cuando hay que hacer
-flush o meter una burbuja.
+al registro IF/ID les pusimos un enable para poder congelarlos durante un stall, y a los registros
+IF/ID e ID/EX les pusimos un clear para poder vaciarlos cuando hay que hacer flush o meter una
+burbuja. Por eso cada registro usa el tipo de flip-flop que necesita:
 
-% ===================== 5. PRUEBAS Y RESULTADOS =====================
+\begin{table}[H]
+\centering
+\begin{tabular}{l l p{7.2cm}}
+\toprule
+Registro & Módulo & Qué puede hacer \\
+\midrule
+PC             & \texttt{flopenr}  & reset y enable (se congela durante el stall) \\
+IF/ID          & \texttt{flopenrc} & reset, enable y clear (se congela o se vacía) \\
+ID/EX          & \texttt{floprc}   & reset y clear (se vacía para meter la burbuja) \\
+EX/MEM, MEM/WB & \texttt{flopr}    & solo reset (no hace falta congelarlos ni vaciarlos) \\
+\bottomrule
+\end{tabular}
+\caption{Tipo de registro que usa cada etapa del pipeline.}
+\end{table}
+
+% ===================== 4. PRUEBAS Y RESULTADOS =====================
 \section{Pruebas y resultados}
 
-Para las pruebas usamos Icarus Verilog para simular y GTKWave para ver las señales. Los programas
-los escribimos en ensamblador y los pasamos a código máquina con un ensamblador chico que hicimos
-nosotros. Cada programa lo corrimos dos veces: una con la hazard unit activada y otra desactivada,
-para ver la diferencia.
+Para simular usamos Icarus Verilog y para ver las señales, GTKWave. Los programas los escribimos en
+ensamblador y los pasamos a código máquina con un ensamblador chico que hicimos nosotros. Cada
+programa lo corrimos dos veces, una con la hazard unit activada y otra desactivada, para ver la
+diferencia.
 
-Probamos con cuatro programas. El primero comprueba que las instrucciones funcionen; los otros tres
-están hechos a propósito para forzar cada tipo de hazard por separado.
+Probamos cuatro programas. El primero comprueba que las instrucciones funcionen; los otros tres
+fuerzan cada tipo de hazard por separado.
 
 \subsection{Programa 1: las instrucciones (sin dependencias cercanas)}
 
-Este programa ejercita las instrucciones de datos del Cuadro~1. Lo armamos a propósito con las
-dependencias separadas por 3 instrucciones o más, para que el resultado salga bien aunque la hazard
-unit esté apagada. La razón es que así este programa prueba solo que las instrucciones estén bien,
-sin mezclarlo con el tema de los hazards. Al final guarda un valor en memoria y la prueba pasa si
-\texttt{M[100]} queda en 25.
+Este programa ejercita las instrucciones de datos. Lo armamos con las dependencias
+separadas por tres instrucciones o más, para que el resultado salga bien aunque la hazard unit esté
+apagada; así prueba solo que las instrucciones estén bien, sin mezclarlo con los hazards. Al final
+guarda un valor en memoria y la prueba pasa si \texttt{M[100]} queda en 25.
 
-El resultado de la simulación fue el esperado: todos los registros quedaron con los valores que
-calculamos a mano, y \texttt{M[100] = 25}. Este programa pasa tanto con la hazard unit como sin
-ella, lo que confirma que de verdad no tiene dependencias cercanas.
+La simulación dio lo esperado: todos los registros quedaron con los valores que calculamos a mano y
+\texttt{M[100] = 25}. El programa pasa con la hazard unit y sin ella, lo que confirma que no tiene
+dependencias cercanas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mem1_1}
+\caption{Simulación del Programa 1. Después del reset, el PC avanza de 4 en 4 y cada resultado pasa
+de \texttt{ALUResultE} a \texttt{ALUResultM} y a \texttt{ResultW}, escribiéndose en orden en los
+registros (\texttt{RdW} = 1, 2, 3, etc.).}
+\end{figure}
 
 \subsection{Programa 2: forwarding}
 
@@ -416,66 +462,167 @@ sw   x5, 100(x0)    # M[100] = 25
 
 La traza por ciclo de la simulación (con la hazard unit activada) fue:
 
-\begin{lstlisting}[style=traza]
- ciclo  PCF   InstrD    | Stall Flush(D/E) | FwdA FwdB | WB: rd<=valor
-    4  0000000c  001101b3 |   0     0/0    |  10   00 |
-    5  00000010  40218233 |   0     0/0    |  10   01 | x1 <= 5
-    6  00000014  003202b3 |   0     0/0    |  10   01 | x2 <= 15
-    7  00000018  06502223 |   0     0/0    |  10   01 | x3 <= 20
-    8  0000001c  00000063 |   0     0/0    |  00   10 | x4 <= 5
-    9  00000020  00000000 |   0     1/1    |  00   00 | x5 <= 25
-\end{lstlisting}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{c c c c c c c l}
+\toprule
+Ciclo & PCF & InstrD & Stall & Flush D/E & FwdA & FwdB & Comentario \\
+\midrule
+4 & \texttt{0000000c} & \texttt{001101b3} & 0 & 0/0 & \texttt{10} & \texttt{00} & \\
+5 & \texttt{00000010} & \texttt{40218233} & 0 & 0/0 & \texttt{10} & \texttt{01} & x1 = 5 \\
+6 & \texttt{00000014} & \texttt{003202b3} & 0 & 0/0 & \texttt{10} & \texttt{01} & x2 = 15 \\
+7 & \texttt{00000018} & \texttt{06502223} & 0 & 0/0 & \texttt{10} & \texttt{01} & x3 = 20 \\
+8 & \texttt{0000001c} & \texttt{00000063} & 0 & 0/0 & \texttt{00} & \texttt{10} & x4 = 5 \\
+9 & \texttt{00000020} & \texttt{00000000} & 0 & 1/1 & \texttt{00} & \texttt{00} & x5 = 25 \\
+\bottomrule
+\end{tabular}
+\caption{Traza por ciclo del Programa 2 (forwarding).}
+\end{table}
 
-Se ve en las columnas \texttt{FwdA} y \texttt{FwdB} cómo la hazard unit va haciendo forwarding: el
-valor más nuevo se trae desde Memory (\texttt{10}) y el de distancia 2 desde Writeback
-(\texttt{01}). En el ciclo 8 hasta el \texttt{sw} aprovecha el forwarding para tener el dato a
-guardar. El resultado fue \texttt{M[100] = 25} y no se perdió ningún ciclo.
+En las columnas \texttt{FwdA} y \texttt{FwdB} se ve cómo la hazard unit va haciendo forwarding: el
+valor más nuevo se trae desde Memory (\texttt{10}) y el de distancia 2 desde Writeback (\texttt{01}).
+En el ciclo 8 hasta el \texttt{sw} aprovecha el forwarding. El resultado fue \texttt{M[100] = 25} y no
+se perdió ningún ciclo.
 
-Cuando apagamos la hazard unit, la instrucción \texttt{addi x2, x1, 10} lee \texttt{x1} antes de
-que se escriba, así que se lleva un 0. El error se arrastra y termina en \texttt{M[100] = 0} en vez
-de 25.
+Con la hazard unit apagada, la instrucción \texttt{addi x2, x1, 10} lee \texttt{x1} antes de que se
+escriba, así que toma un 0. El error se arrastra y termina en \texttt{M[100] = 0} en vez de 25.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mem2}
+\caption{Simulación del Programa 2. \texttt{ForwardAE} y \texttt{ForwardBE} toman los valores
+\texttt{2} (dato traído desde Memory) y \texttt{1} (desde Writeback), mientras \texttt{StallF} y
+\texttt{StallD} se quedan en 0: el forwarding resuelve las dependencias sin perder ciclos.}
+\end{figure}
 
 \subsection{Programa 3: stalling (load-use)}
 
-Este programa carga un valor con \texttt{lw} y lo usa en la instrucción siguiente, que es justo el
-caso en que el forwarding no alcanza y hay que hacer stall:
+Este programa carga un valor con \texttt{lw} y lo usa en la instrucción siguiente, que es el caso en
+que el forwarding no alcanza y hay que hacer stall. Los \texttt{nop} están puestos para
+aislar el único hazard que nos interesa (el \texttt{lw} seguido del \texttt{add}):
 
 \begin{lstlisting}[style=traza]
- ciclo  PCF   InstrD    | Stall Flush(D/E) | FwdA FwdB | WB: rd<=valor
-    7  00000018  05002103 |   0     0/0    |  00   00 |
-    8  0000001c  001101b3 |   1     0/1    |  00   00 |   <- Stall=1, burbuja
-    9  0000001c  001101b3 |   0     0/0    |  00   00 |   <- el add espera
-   10  00000020  00000013 |   0     0/0    |  01   00 | x2 <= 7
-   12  00000028  06302223 |   0     0/0    |  00   00 | x3 <= 14
+addi x1, x0, 7      # x1 = 7
+addi x4, x0, 0      # relleno
+addi x4, x0, 0      # relleno
+sw   x1, 80(x0)     # M[80] = 7
+nop
+lw   x2, 80(x0)     # x2 = 7   (carga)
+add  x3, x2, x1     # x3 = 14  (usa x2 justo despues del lw: load-use)
+nop
+nop
+sw   x3, 100(x0)    # M[100] = 14
+beq  x0, x0, 0      # halt
 \end{lstlisting}
 
-En el ciclo 8 la hazard unit detecta el load-use: hace stall del PC y del registro IF/ID, y mete
-una burbuja. El \texttt{add} se queda quieto un ciclo y, cuando el \texttt{lw} ya pasó por
-Writeback, recibe el dato por forwarding. El resultado fue \texttt{x3 = 7 + 7 = 14}, o sea
-\texttt{M[100] = 14}. Sin la hazard unit, el \texttt{add} usa el valor viejo de \texttt{x2} y queda
-\texttt{M[100] = 7}.
+La traza por ciclo de la simulación (con la hazard unit activada) fue:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{c c c c c c c l}
+\toprule
+Ciclo & PCF & InstrD & Stall & Flush D/E & FwdA & FwdB & Comentario \\
+\midrule
+7  & \texttt{00000018} & \texttt{05002103} & 0 & 0/0 & \texttt{00} & \texttt{00} & \\
+8  & \texttt{0000001c} & \texttt{001101b3} & 1 & 0/1 & \texttt{00} & \texttt{00} & se mete burbuja \\
+9  & \texttt{0000001c} & \texttt{001101b3} & 0 & 0/0 & \texttt{00} & \texttt{00} & el add espera \\
+10 & \texttt{00000020} & \texttt{00000013} & 0 & 0/0 & \texttt{01} & \texttt{00} & x2 = 7 \\
+12 & \texttt{00000028} & \texttt{06302223} & 0 & 0/0 & \texttt{00} & \texttt{00} & x3 = 14 \\
+\bottomrule
+\end{tabular}
+\caption{Traza por ciclo del Programa 3 (stalling). En el ciclo 8 se ve el stall y la burbuja.}
+\end{table}
+
+En el ciclo 8 la hazard unit detecta el load-use: hace stall del PC y del registro IF/ID, y mete una
+burbuja. El \texttt{add} se queda quieto un ciclo y, cuando el \texttt{lw} ya pasó por Writeback,
+recibe el dato por forwarding. El resultado fue \texttt{x3 = 7 + 7 = 14}, o sea \texttt{M[100] = 14}. Sin
+la hazard unit, el \texttt{add} usa el valor viejo de \texttt{x2} y queda \texttt{M[100] = 7}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mem3}
+\caption{Simulación del Programa 3. Alrededor de los 100 ns se ve el load-use: \texttt{StallF},
+\texttt{StallD} y \texttt{FlushE} suben a 1 durante un ciclo y, pasado el stall, \texttt{ForwardAE}
+pasa a 1 para traer el dato del \texttt{lw}.}
+\end{figure}
 
 \subsection{Programa 4: flushing}
 
-Acá probamos los branches y jumps. Cada salto tomado tiene detrás dos instrucciones de ``sombra''
-que no deberían ejecutarse; para darnos cuenta si alguna se ejecuta por error, usamos un registro
-como ``canario'' que solo se ensucia si una sombra corre. Probamos \texttt{beq}, \texttt{bne},
-\texttt{blt}, \texttt{bge}, \texttt{jal} y \texttt{jalr}.
+Acá probamos los branches y jumps. Cada salto tomado tiene detrás dos instrucciones de ``sombra'' que no
+deberían ejecutarse; para darnos cuenta si alguna corre por error, usamos el registro \texttt{x3}
+como ``canario'', que solo se ensucia si una sombra se ejecuta. Probamos \texttt{beq}, \texttt{bne},
+\texttt{blt}, \texttt{bge}, \texttt{jal} y \texttt{jalr}:
 
 \begin{lstlisting}[style=traza]
- ciclo  PCF   InstrD    | Stall Flush(D/E) | FwdA FwdB | WB: rd<=valor
-    7  00000018  00a18193 |   0     1/1    |  00   00 |   beq tomado -> flush
-   10  00000024  00a18193 |   0     1/1    |  00   00 |   bne tomado -> flush
-   13  00000030  00a18193 |   0     1/1    |  00   00 |   blt tomado -> flush
-   16  0000003c  00a18193 |   0     1/1    |  00   00 |   bge tomado -> flush
-   19  00000048  00700313 |   0     1/1    |  00   00 |   jal -> flush
-   22  0000005c  03218193 |   0     1/1    |  00   00 |   jalr -> flush
+addi x1, x0, 1         # x1 = 1
+addi x2, x0, 2         # x2 = 2
+addi x3, x0, 0         # x3 = 0   (canario)
+addi x6, x0, 0         # x6 = 0
+      beq  x1, x1, B1  # 1 == 1 -> salta a B1
+      addi x3, x3, 10  #   sombra (no debe ejecutar)
+      addi x3, x3, 20  #   sombra
+B1:   bne  x1, x2, B2  # 1 != 2 -> salta a B2
+      addi x3, x3, 10  #   sombra
+      addi x3, x3, 20  #   sombra
+B2:   blt  x1, x2, B3  # 1 <  2 -> salta a B3
+      addi x3, x3, 10  #   sombra
+      addi x3, x3, 20  #   sombra
+B3:   bge  x2, x1, B4  # 2 >= 1 -> salta a B4
+      addi x3, x3, 10  #   sombra
+      addi x3, x3, 20  #   sombra
+B4:   jal  x4, FUNC    # salta a FUNC, x4 = direccion de retorno
+      addi x6, x0, 7   #   retorno: x6 = 7
+      beq  x0, x0, FIN # salta a FIN
+      addi x3, x3, 30  #   sombra
+      addi x3, x3, 40  #   sombra
+FUNC: jalr x0, x4, 0   # vuelve a x4 (retorno)
+      addi x3, x3, 50  #   sombra
+      addi x3, x3, 60  #   sombra
+FIN:  sw   x3, 96(x0)  # M[96]  = 0  (canario intacto si el flush funciono)
+      sw   x6, 100(x0) # M[100] = 7
+      beq  x0, x0, 0   # halt
 \end{lstlisting}
 
-Cada vez que un branch o jump se toma, la hazard unit pone los flush en 1 y las dos sombras quedan
-como burbujas. El canario nunca se ensució, así que ninguna sombra se ejecutó. Sin la hazard unit,
-las sombras sí se ejecutan y ensucian el canario: el salto igual ocurre, pero ya no se les hace
-flush a las instrucciones que no debían correr.
+La traza por ciclo muestra el momento en que se toma cada salto:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{c c c c c c c l}
+\toprule
+Ciclo & PCF & InstrD & Stall & Flush D/E & FwdA & FwdB & Comentario \\
+\midrule
+7  & \texttt{00000018} & \texttt{00a18193} & 0 & 1/1 & \texttt{00} & \texttt{00} & beq tomado, flush \\
+10 & \texttt{00000024} & \texttt{00a18193} & 0 & 1/1 & \texttt{00} & \texttt{00} & bne tomado, flush \\
+13 & \texttt{00000030} & \texttt{00a18193} & 0 & 1/1 & \texttt{00} & \texttt{00} & blt tomado, flush \\
+16 & \texttt{0000003c} & \texttt{00a18193} & 0 & 1/1 & \texttt{00} & \texttt{00} & bge tomado, flush \\
+19 & \texttt{00000048} & \texttt{00700313} & 0 & 1/1 & \texttt{00} & \texttt{00} & jal, flush \\
+22 & \texttt{0000005c} & \texttt{03218193} & 0 & 1/1 & \texttt{00} & \texttt{00} & jalr, flush \\
+\bottomrule
+\end{tabular}
+\caption{Traza por ciclo del Programa 4 (flushing).}
+\end{table}
+
+Cada vez que un branch o jump se toma, la hazard unit pone los flush en 1 y las dos sombras quedan como
+burbujas. El canario nunca se ensució, así que ninguna sombra se ejecutó. Sin la hazard unit, las
+sombras sí corren y ensucian el canario: el salto igual ocurre, pero ya no se descartan las
+instrucciones que no debían ejecutarse.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mem4_1}
+\caption{Simulación del Programa 4 (primera parte). Cada vez que un salto se toma, \texttt{PCSrcE},
+\texttt{FlushD} y \texttt{FlushE} suben a 1 y \texttt{PCTargetE} apunta a la dirección de destino.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mem4_2}
+\caption{Simulación del Programa 4 (segunda parte). Se ven los flush de \texttt{bge}, \texttt{jal} y
+\texttt{jalr}.}
+\end{figure}
 
 \subsection{Resumen de resultados}
 
@@ -485,41 +632,38 @@ flush a las instrucciones que no debían correr.
 \toprule
 Programa & Con hazard unit & Sin hazard unit \\
 \midrule
-1 -- Instrucciones (sin dependencias) & PASS & PASS \\
-2 -- Forwarding                       & PASS & FAIL \\
-3 -- Stalling (load-use)              & PASS & FAIL \\
-4 -- Flushing (branches/jumps)        & PASS & FAIL \\
+1. Instrucciones (sin dependencias) & PASS & PASS \\
+2. Forwarding                       & PASS & FAIL \\
+3. Stalling (load-use)              & PASS & FAIL \\
+4. Flushing (branches/jumps)        & PASS & FAIL \\
 \bottomrule
 \end{tabular}
 \caption{Resultado de cada programa con y sin la hazard unit.}
 \end{table}
 
-Esta tabla resume lo que queríamos mostrar: el programa 1 no depende de la hazard unit, y los
-programas 2, 3 y 4 solo dan el resultado correcto cuando la hazard unit está activada.
+En resumen: el programa 1 no depende de la hazard unit, y los programas 2, 3 y 4 solo dan el
+resultado correcto cuando la unidad está activada.
 
-% ===================== 6. CONCLUSIONES =====================
+% ===================== 5. CONCLUSIONES =====================
 \section{Conclusiones}
 
 \begin{itemize}[nosep]
-  \item Logramos implementar el procesador RISC-V con pipeline de 5 etapas con su hazard unit
-        completa (forwarding, stalling y flushing), siguiendo el diseño del libro.
-  \item Para cubrir el Cuadro~1 nos bastó con cinco cambios chicos sobre el procesador del libro.
-        La idea siempre fue tocar lo menos posible y reusar lo que ya estaba (por ejemplo, usar la
-        resta y la \texttt{slt} de la ALU para decidir los branches).
-  \item Entender por qué el register file tiene que escribir en el flanco de bajada fue la parte
-        que más nos hizo pensar, porque es lo que permite que una escritura y una lectura del mismo
-        registro convivan en el mismo ciclo.
-  \item Las pruebas nos sirvieron para convencernos de que la hazard unit era necesaria:
-        apagándola, los tres programas con dependencias fallan de forma clara, y eso confirma que
-        cada parte (forwarding, stalling y flushing) estaba cumpliendo su función.
+  \item Implementamos un procesador RISC-V con pipeline de cinco etapas y su hazard unit completa
+        (forwarding, stalling y flushing), siguiendo el diseño del libro.
+  \item Para cubrir todas las instrucciones pedidas bastó con cinco cambios chicos sobre el procesador del libro. La
+        idea fue tocar lo menos posible y reusar lo que ya estaba, como usar la resta y la
+        \texttt{slt} de la ALU para decidir los branches.
+  \item Las pruebas nos sirvieron para comprobar que la hazard unit hace falta: al apagarla, los
+        tres programas con dependencias fallan de forma clara, y eso confirma que cada parte
+        (forwarding, stalling y flushing) cumple su función.
 \end{itemize}
 
 % ===================== REFERENCIAS =====================
 \begin{thebibliography}{9}
 \bibitem{harris} D. M. Harris y S. L. Harris, \textit{Digital Design and Computer Architecture,
 RISC-V Edition}. Morgan Kaufmann, 2021. Capítulo 7.
-\bibitem{riscv} A. Waterman y K. Asanović (eds.), \textit{The RISC-V Instruction Set Manual,
-Volume I: Unprivileged ISA}. RISC-V Foundation.
+\bibitem{riscv} A. Waterman y K. Asanović (eds.), \textit{The RISC-V Instruction Set Manual, Volume
+I: Unprivileged ISA}. RISC-V Foundation.
 \end{thebibliography}
 
 \end{document}

@@ -5,7 +5,6 @@ module riscvpipelined(input  clk, reset,
                       output [31:0] ALUResultM, WriteDataM,
                       input  [31:0] ReadDataM);
 
-  // controller <-> datapath
   wire [31:0] InstrD;
   wire        ZeroE, PCSrcE;
   wire [3:0]  ALUControlE;
@@ -16,7 +15,6 @@ module riscvpipelined(input  clk, reset,
   wire [1:0]  ResultSrcW;
   wire        ResultSrcE0;
 
-  // hazard <-> datapath
   wire [1:0]  ForwardAE, ForwardBE;
   wire        StallF, StallD, FlushD, FlushE;
   wire [4:0]  Rs1D, Rs2D, Rs1E, Rs2E, RdE, RdM, RdW;

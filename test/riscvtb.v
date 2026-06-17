@@ -1,12 +1,11 @@
-// testbench: traza por ciclo + VCD, y al final compara M[100] (y M[96]) con
-// lo esperado e imprime PASS/FAIL. un modulo raiz por programa (se elige con -s)
+// testbench: traza por ciclo + VCD, compara M[100] (y M[96]) con lo esperado (PASS/FAIL)
 
 module riscvtb #(parameter MEMFILE = "mem/01_isa_sin_deps.mem",
                  parameter NAME    = "test",
                  parameter VCDFILE = "dump.vcd",
                  parameter NCYCLES = 60,
-                 parameter EXP100  = 0,     // valor esperado en M[100]
-                 parameter CHK96   = 0,     // chequear tambien M[96]?
+                 parameter EXP100  = 0,
+                 parameter CHK96   = 0,
                  parameter EXP96   = 0) ();
 
   reg          clk, reset;
@@ -15,17 +14,14 @@ module riscvtb #(parameter MEMFILE = "mem/01_isa_sin_deps.mem",
   integer      cyc, i;
   reg          ok;
 
-  // dispositivo bajo prueba
   top #(MEMFILE) dut(
     .clk(clk), .reset(reset),
     .WriteData(WriteData), .DataAdr(DataAdr), .MemWrite(MemWrite)
   );
 
-  // reloj de 10 ns y reset inicial
   initial begin reset = 1; #22; reset = 0; end
   always  begin clk = 1; #5; clk = 0; #5; end
 
-  // volcado de waveforms
   initial begin
     $dumpfile(VCDFILE);
     $dumpvars;
@@ -37,7 +33,6 @@ module riscvtb #(parameter MEMFILE = "mem/01_isa_sin_deps.mem",
   localparam MODE = "CON hazard unit";
 `endif
 
-  // traza por ciclo
   initial begin
     cyc = 0;
     $display("=================================================================");
@@ -61,7 +56,6 @@ module riscvtb #(parameter MEMFILE = "mem/01_isa_sin_deps.mem",
     end
   end
 
-  // fin: volcado del estado y chequeo
   initial begin
     #(22 + NCYCLES*10);
     $display("-----------------------------------------------------------------");

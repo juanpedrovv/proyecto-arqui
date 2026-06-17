@@ -1,5 +1,4 @@
-// hazard unit: forwarding, stalling y flushing.
-// con -DNO_HAZARD se apaga todo (los programas 2-4 fallan)
+// con -DNO_HAZARD se apaga el hazard unit (los programas 2-4 fallan)
 module hazard(input  [4:0] Rs1D, Rs2D, Rs1E, Rs2E, RdE, RdM, RdW,
               input        RegWriteM, RegWriteW,
               input        ResultSrcE0,   // 1 si la instr en EX es lw
@@ -37,7 +36,7 @@ module hazard(input  [4:0] Rs1D, Rs2D, Rs1E, Rs2E, RdE, RdM, RdW,
   assign ForwardBE = fBE;
   assign StallF    = lwStall;
   assign StallD    = lwStall;
-  assign FlushD    = PCSrcE;             // al saltar, descarta lo de decode
-  assign FlushE    = lwStall | PCSrcE;   // burbuja del stall o descarte al saltar
+  assign FlushD    = PCSrcE;             // al saltar, flush de decode
+  assign FlushE    = lwStall | PCSrcE;   // bubble del stall o flush al saltar
 `endif
 endmodule

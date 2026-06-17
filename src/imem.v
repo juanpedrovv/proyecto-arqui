@@ -1,4 +1,3 @@
-// memoria de instrucciones (solo lectura)
 module imem #(parameter MEMFILE = "")
             (input  [31:0] a,
              output [31:0] rd);

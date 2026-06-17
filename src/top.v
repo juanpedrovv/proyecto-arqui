@@ -1,4 +1,3 @@
-// procesador + memorias
 module top #(parameter MEMFILE = "mem/01_isa_sin_deps.mem")
            (input  clk, reset,
             output [31:0] WriteData, DataAdr,

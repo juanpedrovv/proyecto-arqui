@@ -24,6 +24,6 @@ module maindec(input  [6:0] op,
       7'b1101111: controls = 13'b1_011_0_0_10_0_00_1_0; // jal
       7'b1100111: controls = 13'b1_000_1_0_10_0_00_1_1; // jalr
       7'b0110111: controls = 13'b1_100_1_0_00_0_11_0_0; // lui
-      default:    controls = 13'b0_000_0_0_00_0_00_0_0; // burbuja / nop
+      default:    controls = 13'b0_000_0_0_00_0_00_0_0; // bubble / nop
     endcase
 endmodule

@@ -1,0 +1,796 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[provide=*,spanish]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage{multirow}
+\usepackage{longtable}
+
+\geometry{
+  top=2.5cm,
+  bottom=2.5cm,
+  left=2.5cm,
+  right=2.5cm
+}
+
+% Header/Footer
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Procesador RISC-V Pipelined}
+\lhead{Arquitectura de Computadoras}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Colors
+\definecolor{codeblue}{RGB}{0,70,160}
+\definecolor{codegray}{RGB}{128,128,128}
+\definecolor{codegreen}{RGB}{0,120,0}
+\definecolor{codered}{RGB}{160,0,0}
+\definecolor{backcolour}{RGB}{245,245,245}
+
+% Code style
+\lstdefinestyle{verilog}{
+  backgroundcolor=\color{backcolour},
+  commentstyle=\color{codegreen},
+  keywordstyle=\color{codeblue}\bfseries,
+  numberstyle=\tiny\color{codegray},
+  stringstyle=\color{codered},
+  basicstyle=\ttfamily\footnotesize,
+  breakatwhitespace=false,
+  breaklines=true,
+  captionpos=b,
+  keepspaces=true,
+  numbers=left,
+  numbersep=5pt,
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  tabsize=2,
+  frame=single,
+  rulecolor=\color{codegray}
+}
+
+\lstdefinestyle{asm}{
+  backgroundcolor=\color{backcolour},
+  commentstyle=\color{codegreen},
+  keywordstyle=\color{codeblue}\bfseries,
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  captionpos=b,
+  keepspaces=true,
+  numbers=left,
+  numbersep=5pt,
+  frame=single,
+  rulecolor=\color{codegray},
+  morekeywords={addi,add,sub,and,or,xor,sll,srl,sra,slli,srli,srai,ori,andi,xori,lui,lw,sw,beq,bne,blt,bge,jal,jalr}
+}
+
+\lstset{style=verilog}
+
+% Title formatting
+\titleformat{\section}{\Large\bfseries\color{codeblue}}{}{0em}{\thesection\quad}[\titlerule]
+\titleformat{\subsection}{\large\bfseries\color{codeblue!80}}{}{0em}{\thesubsection\quad}
+\titleformat{\subsubsection}{\normalsize\bfseries}{}{0em}{\thesubsubsection\quad}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=codeblue,
+  urlcolor=codeblue,
+  citecolor=codegreen
+}
+
+\begin{document}
+
+% ============================================================
+% PORTADA
+% ============================================================
+\begin{titlepage}
+  \centering
+  \vspace*{1cm}
+  {\Huge\bfseries\color{codeblue} Procesador RISC-V\\\vspace{0.3cm} Pipeline de 5 Etapas\par}
+  \vspace{0.5cm}
+  \rule{\linewidth}{2pt}
+  \vspace{0.5cm}
+
+  \includegraphics[width=0.4\textwidth]{UTEC-Logo (2).jpg} \\[1cm]
+  
+  {\Large\bfseries Proyecto 2 - Parte 1\par}
+  \vspace{0.3cm}
+  {\large Arquitectura de Computadoras\par}
+
+  \vspace{2cm}
+
+\begin{center}
+
+\begin{tabular}{l l l}
+
+Nombre & Código & Participación \\
+
+Miguel Angel Ramos Bonilla & 202210276 & 100\% \\
+
+Juan Pedro Vásquez Vilchez & 202110380 & 100\% \\
+
+Christopher Eloy Najarro Mancco & 202010496 & 100\% \\
+
+\end{tabular}
+\end{center}
+  
+  \vspace{1cm}
+  \textbf{Profesor:} Williams Valencia, Carlos Eduardo
+
+\textbf{Ciclo 2026-1}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Teoría: Pipeline — Datapath y Control}
+% ============================================================
+
+\subsection{Concepto de Pipeline}
+
+Un procesador \textit{pipeline} divide la ejecución de instrucciones en varias etapas independientes que operan en paralelo, de forma análoga a una cadena de montaje industrial. Mientras una instrucción se decodifica, la siguiente ya se está leyendo de memoria, permitiendo que el procesador complete hasta una instrucción por ciclo de reloj en estado estable (CPI ideal = 1).
+
+El procesador implementado sigue la arquitectura clásica de \textbf{5 etapas}:
+
+\begin{enumerate}
+  \item \textbf{IF (Instruction Fetch):} Se lee la instrucción desde la memoria de instrucciones usando el PC. Al mismo tiempo se calcula PC+4.
+  \item \textbf{ID (Instruction Decode / Register Read):} Se decodifica la instrucción, se leen los registros fuente del banco de registros y se extiende el inmediato de signo.
+  \item \textbf{EX (Execute):} La ALU realiza la operación aritmético-lógica o calcula la dirección de memoria/salto. La unidad de branch decide si el salto se toma.
+  \item \textbf{MEM (Memory Access):} Se accede a la memoria de datos para cargas (\texttt{lw}) o almacenamientos (\texttt{sw}).
+  \item \textbf{WB (Write Back):} El resultado (ALU, dato leído de memoria, o PC+4 para JAL/JALR) se escribe de vuelta al banco de registros.
+\end{enumerate}
+
+En un mismo ciclo conviven hasta cinco instrucciones, cada una en una etapa distinta, como se ilustra en la Figura~\ref{fig:overview}.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\footnotesize,
+   st/.style={draw=black!55, line width=0.4pt, minimum width=1.1cm, minimum height=0.6cm,
+              inner sep=1pt, rounded corners=1.5pt}]
+ \definecolor{cIF}{RGB}{197,219,244}\definecolor{cID}{RGB}{182,228,206}
+ \definecolor{cEX}{RGB}{250,210,150}\definecolor{cMEM}{RGB}{213,209,243}
+ \definecolor{cWB}{RGB}{242,180,180}
+ \foreach \c in {1,...,8}{\node[font=\scriptsize\bfseries,color=black!60] at ({(\c-1)*1.25},0.85){\c};}
+ \node[font=\scriptsize,color=black!60,anchor=south] at (4.4,1.15){ciclos $\rightarrow$};
+ \foreach \i [evaluate=\i as \lbl using int(\i+1)] in {0,...,4}{
+   \node[anchor=east,font=\scriptsize\ttfamily,color=black!75] at (-0.2,-\i*0.82){instr \lbl};
+   \foreach \s/\name/\col in {0/IF/cIF,1/ID/cID,2/EX/cEX,3/MEM/cMEM,4/WB/cWB}{
+     \pgfmathtruncatemacro{\cc}{\i+\s}
+     \node[st,fill=\col] at ({\cc*1.25},-\i*0.82){\name};}}
+\end{tikzpicture}
+\caption{Las instrucciones avanzan solapadas. En el ciclo~5, la \texttt{instr~1} está en WB mientras la \texttt{instr~5} recién entra en IF.}
+\label{fig:overview}
+\end{figure}
+
+\subsection{Datapath}
+
+El datapath conecta los componentes funcionales separados por \textbf{registros de pipeline} que retienen el estado entre etapas:
+
+\begin{itemize}
+  \item \textbf{IF/ID:} Almacena la instrucción y el PC actual.
+  \item \textbf{ID/EX:} Almacena los valores leídos de registros, el inmediato extendido, el PC, PC+4, y los campos de dirección de registros (\texttt{Rs1, Rs2, Rd}).
+  \item \textbf{EX/MEM:} Almacena el resultado de la ALU, el dato a escribir en memoria, PC+4 y \texttt{Rd}.
+  \item \textbf{MEM/WB:} Almacena el resultado de ALU, el dato leído de memoria, PC+4 y \texttt{Rd}.
+\end{itemize}
+
+Los multiplexores de forwarding (\texttt{mux3}) permiten redirigir resultados de etapas posteriores directamente como entradas de la ALU en EX, evitando leer valores desactualizados del banco de registros.
+
+\subsection{Unidad de Control}
+
+El módulo \texttt{controller} genera y propaga las señales de control a lo largo del pipeline. Se compone de:
+
+\begin{itemize}
+  \item \textbf{\texttt{maindec}:} Decodifica el \textit{opcode} de 7 bits y genera señales principales: \texttt{RegWrite}, \texttt{ImmSrc}, \texttt{ALUSrc}, \texttt{MemWrite}, \texttt{ResultSrc}, \texttt{Branch}, \texttt{ALUOp}, \texttt{Jump}, \texttt{Jalr}.
+  \item \textbf{\texttt{aludec}:} Decodifica \texttt{funct3}, \texttt{funct7[5]} y \texttt{ALUOp} para generar \texttt{ALUControl[3:0]}, que selecciona la operación exacta de la ALU.
+  \item \textbf{Registros de control:} Los registros \texttt{floprc} (ID/EX) y \texttt{flopr} (EX/MEM, MEM/WB) propagan las señales de control etapa por etapa, sincronizadas con el reloj.
+\end{itemize}
+
+La decisión de salto (\texttt{PCSrcE}) se toma en la etapa EX comparando \texttt{BranchE \& BranchTakenE} con \texttt{JumpE}. El flag \texttt{BranchTakenE} evalúa la señal \texttt{Zero} de la ALU según \texttt{funct3} para soportar BEQ, BNE, BLT y BGE.
+
+\subsection{Organización de los Módulos}
+
+El código está dividido en archivos, con un módulo por archivo. El módulo de top integra el procesador con las memorias, y el procesador integra a su vez el controlador, el datapath y la unidad de manejo de riesgos (\textit{hazard unit}), como muestra la Figura~\ref{fig:jerarquia}.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small,
+  blk/.style={draw=black!60, rounded corners=2pt, align=center, inner sep=4pt,
+              minimum height=0.8cm, fill=blue!4},
+  sub/.style={draw=black!55, rounded corners=2pt, align=center, inner sep=3pt,
+              minimum height=0.7cm, fill=black!4, font=\footnotesize},
+  l/.style={draw=black!55, -{Latex[length=2mm]}}]
+ \node[blk] (top) {\texttt{top}\\\scriptsize procesador + memorias};
+ \node[blk, below=0.9cm of top, xshift=-3.2cm] (cpu) {\texttt{riscv (pipelined)}\\\scriptsize el procesador};
+ \node[sub, below=0.9cm of top, xshift=2.4cm] (imem) {\texttt{imem}\\\scriptsize mem.\ instrucciones};
+ \node[sub, right=0.4cm of imem] (dmem) {\texttt{dmem}\\\scriptsize mem.\ datos};
+ \node[sub, below=1.0cm of cpu, xshift=-2.5cm] (ctrl) {\texttt{controller}\\\scriptsize maindec, aludec};
+ \node[sub, below=1.0cm of cpu] (dp) {\texttt{datapath}\\\scriptsize alu, regfile,\\extend, muxes};
+ \node[sub, below=1.0cm of cpu, xshift=2.5cm] (hz) {\texttt{hazard}};
+ \draw[l] (top) -- (cpu); \draw[l] (top) -- (imem); \draw[l] (top) -- (dmem);
+ \draw[l] (cpu) -- (ctrl); \draw[l] (cpu) -- (dp); \draw[l] (cpu) -- (hz);
+\end{tikzpicture}
+\caption{Organización modular del código Verilog.}
+\label{fig:jerarquia}
+\end{figure}
+
+% ============================================================
+\section{Implementación de Instrucciones}
+% ============================================================
+
+\subsection{Instrucciones Implementadas — Cuadro de Referencia}
+
+La Tabla~\ref{tab:isa} resume todas las instrucciones implementadas, su tipo, opcode y la operación de la ALU que realizan.
+
+\begin{table}[H]
+\centering
+\caption{Instrucciones RISC-V implementadas}
+\label{tab:isa}
+\footnotesize
+\begin{tabular}{lllll}
+\toprule
+\textbf{Instrucción} & \textbf{Tipo} & \textbf{Opcode} & \textbf{ALUControl} & \textbf{Operación} \\
+\midrule
+\texttt{ADD}  & R & \texttt{0110011} & \texttt{0000} & $rd = rs1 + rs2$ \\
+\texttt{SUB}  & R & \texttt{0110011} & \texttt{0001} & $rd = rs1 - rs2$ \\
+\texttt{AND}  & R & \texttt{0110011} & \texttt{0010} & $rd = rs1\ \&\ rs2$ \\
+\texttt{OR}   & R & \texttt{0110011} & \texttt{0011} & $rd = rs1\ |\ rs2$ \\
+\texttt{XOR}  & R & \texttt{0110011} & \texttt{0100} & $rd = rs1\ \oplus\ rs2$ \\
+\texttt{SLT}  & R & \texttt{0110011} & \texttt{0101} & $rd = (rs1 < rs2)\ ?\ 1 : 0$ \\
+\texttt{SLL}  & R & \texttt{0110011} & \texttt{0110} & $rd = rs1 \ll rs2[4:0]$ \\
+\texttt{SRL}  & R & \texttt{0110011} & \texttt{0111} & $rd = rs1 \gg rs2[4:0]$ (lógico) \\
+\texttt{SRA}  & R & \texttt{0110011} & \texttt{1000} & $rd = rs1 \gg rs2[4:0]$ (aritmético) \\
+\midrule
+\texttt{ADDI} & I & \texttt{0010011} & \texttt{0000} & $rd = rs1 + imm$ \\
+\texttt{ANDI} & I & \texttt{0010011} & \texttt{0010} & $rd = rs1\ \&\ imm$ \\
+\texttt{ORI}  & I & \texttt{0010011} & \texttt{0011} & $rd = rs1\ |\ imm$ \\
+\texttt{XORI} & I & \texttt{0010011} & \texttt{0100} & $rd = rs1\ \oplus\ imm$ \\
+\texttt{SLLI} & I & \texttt{0010011} & \texttt{0110} & $rd = rs1 \ll shamt$ \\
+\texttt{SRLI} & I & \texttt{0010011} & \texttt{0111} & $rd = rs1 \gg shamt$ (lógico) \\
+\texttt{SRAI} & I & \texttt{0010011} & \texttt{1000} & $rd = rs1 \gg shamt$ (aritmético) \\
+\midrule
+\texttt{LW}   & I & \texttt{0000011} & \texttt{0000} & $rd = Mem[rs1 + imm]$ \\
+\texttt{SW}   & S & \texttt{0100011} & \texttt{0000} & $Mem[rs1 + imm] = rs2$ \\
+\midrule
+\texttt{BEQ}  & B & \texttt{1100011} & \texttt{0001} & Si $rs1 = rs2 \Rightarrow$ saltar \\
+\texttt{BNE}  & B & \texttt{1100011} & \texttt{0001} & Si $rs1 \neq rs2 \Rightarrow$ saltar \\
+\texttt{BLT}  & B & \texttt{1100011} & \texttt{0101} & Si $rs1 < rs2 \Rightarrow$ saltar \\
+\texttt{BGE}  & B & \texttt{1100011} & \texttt{0101} & Si $rs1 \geq rs2 \Rightarrow$ saltar \\
+\midrule
+\texttt{JAL}  & J & \texttt{1101111} & ---          & $rd = PC+4$; $PC = PC + imm$ \\
+\texttt{JALR} & I & \texttt{1100111} & \texttt{0000} & $rd = PC+4$; $PC = (rs1+imm)\&\sim1$ \\
+\texttt{LUI}  & U & \texttt{0110111} & \texttt{1001} & $rd = imm[31:12] \ll 12$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Descripción de Cambios en el Código}
+
+Respecto a la versión base del libro (Harris \& Harris), se realizaron los siguientes cambios y extensiones:
+
+\subsubsection{Extensión de instrucciones de branch (\texttt{maindec.v}, \texttt{controller.v}, \texttt{aludec.v})}
+
+El diseño original solo soportaba BEQ. Se extendió el soporte a \textbf{BNE, BLT y BGE}. En \texttt{controller.v}, la lógica de \texttt{BranchTakenE} evalúa \texttt{funct3E} para seleccionar la condición correcta:
+
+\begin{lstlisting}[style=verilog, caption={Lógica de branch extendida en controller.v}]
+always @* case (funct3E)
+    3'b000:  BranchTakenE = ZeroE;   // beq:  toma si rs1 == rs2
+    3'b001:  BranchTakenE = ~ZeroE;  // bne:  toma si rs1 != rs2
+    3'b100:  BranchTakenE = ~ZeroE;  // blt:  toma si rs1 < rs2
+    3'b101:  BranchTakenE = ZeroE;   // bge:  toma si rs1 >= rs2
+    default: BranchTakenE = 1'b0;
+endcase
+assign PCSrcE = (BranchE & BranchTakenE) | JumpE;
+\end{lstlisting}
+
+Para BLT y BGE la ALU realiza una resta con \texttt{ALUControl=0101} (SLT); el flag \texttt{Zero} indica si el resultado fue cero (igual/mayor-igual) o no (menor que).
+
+\subsubsection{Soporte para JALR (\texttt{maindec.v}, \texttt{datapath.v})}
+
+Se agregó la señal \texttt{Jalr} en \texttt{maindec.v} (bit adicional en el vector de control). En el datapath, la dirección de salto se calcula como \texttt{\{ALUResultE[31:1], 1'b0\}} para forzar el bit 0 a cero conforme a la especificación RISC-V:
+
+\begin{lstlisting}[style=verilog, caption={Cálculo de dirección JALR en datapath.v}]
+assign PCJumpTargetE = JalrE ? {ALUResultE[31:1], 1'b0} : PCTargetE;
+\end{lstlisting}
+
+\subsubsection{Soporte para LUI (\texttt{maindec.v}, \texttt{aludec.v}, \texttt{alu.v})}
+
+Se agregó el tipo U con \texttt{ImmSrc=3'b100} en el extensor de inmediatos y \texttt{ALUOp=2'b11} para LUI. La ALU implementa la operación \texttt{1001} (lui) que pasa \texttt{SrcBE} (el inmediato desplazado) directamente como resultado:
+
+\begin{lstlisting}[style=verilog, caption={Operación LUI en alu.v}]
+4'b1001: result_reg = b;   // lui: resultado = inmediato U-type
+\end{lstlisting}
+
+\subsubsection{Extensión de la ALU (\texttt{alu.v}, \texttt{aludec.v})}
+
+Se añadieron las operaciones SLL, SRL, SRA y XOR, ampliando \texttt{ALUControl} a 4 bits. En \texttt{aludec.v} se decodifican correctamente \texttt{funct3} y \texttt{funct7[5]} para distinguir SRLI/SRAI y ADD/SUB (R-type).
+
+
+% ============================================================
+\section{Programa ISA Sin Dependencias}
+% ============================================================
+
+\subsection{Descripción del Programa}
+
+El programa \texttt{01\_isa\_sin\_deps.mem} ejercita todas las instrucciones implementadas sin introducir dependencias de datos entre instrucciones consecutivas. Los primeros 6 ciclos cargan valores iniciales en registros con suficiente separación para que no haya hazards. A continuación se ejecutan operaciones aritméticas, lógicas, de desplazamiento, de memoria y de salto.
+
+\begin{lstlisting}[style=asm, caption={Programa 01 — ISA sin dependencias (desensamblado)}]
+[00] addi  x1,  x0,  15       # x1  = 15 (0x0F)
+[01] addi  x2,  x0,  12       # x2  = 12 (0x0C)
+[02] addi  x3,  x0, -5        # x3  = -5 (0xFFFFFFFB)
+[03] addi  x4,  x0,  3        # x4  = 3
+[04] lui   x5,  0x10010        # x5  = 0x10010000
+[05] addi  x6,  x0,  25       # x6  = 25 (0x19)
+[06] add   x7,  x1,  x2       # x7  = 15+12  = 27 (0x1B)  [no dep: x1 carg. en [00], 6 ciclos antes]
+[07] sub   x8,  x1,  x2       # x8  = 15-12  = 3
+[08] and   x9,  x1,  x2       # x9  = 0x0F & 0x0C = 0x0C
+[09] or    x10, x4,  x2       # x10 = 3|12  = 15 (0x0F)
+[10] xor   x11, x1,  x2       # x11 = 0x0F^0x0C = 3
+[11] slli  x12, x4,  2        # x12 = 3<<2  = 12
+[12] srli  x13, x1,  1        # x13 = 15>>1 = 7
+[13] srai  x14, x3,  1        # x14 = -5>>1 = -3 (0xFFFFFFFD)
+[14] xori  x15, x4, -1        # x15 = 3^(-1)= -4 (0xFFFFFFFC)
+[15] ori   x16, x0,  8        # x16 = 0|8  = 8
+[16] andi  x17, x1,  6        # x17 = 15&6 = 6
+[17] sll   x18, x2,  x4       # x18 = 12<<3= 96 (0x60)
+[18] srl   x19, x1,  x4       # x19 = 15>>3= 1
+[19] sra   x20, x3,  x4       # x20 = -5>>3= -1 (0xFFFFFFFF)
+[20] sw    x1,  0(x0)         # Mem[0]  <- 15
+[21] sw    x2,  4(x0)         # Mem[4]  <- 12
+[22] lw    x21, 0(x0)         # x21 <- Mem[0] = 15
+[23] lw    x22, 4(x0)         # x22 <- Mem[4] = 12
+[24] sw    x6,  100(x0)       # Mem[100] <- 25 (resultado final)
+[25] beq   x0,  x0,  0        # Lazo infinito (halt)
+\end{lstlisting}
+
+\subsection{Resultados Esperados}
+
+\begin{table}[H]
+\centering
+\caption{Valores esperados al final del programa ISA sin dependencias}
+\label{tab:resultados1}
+\begin{tabular}{lll}
+\toprule
+\textbf{Registro/Mem} & \textbf{Valor (hex)} & \textbf{Operación} \\
+\midrule
+x1  & \texttt{0x0000000F} & addi $\leftarrow$ 15 \\
+x2  & \texttt{0x0000000C} & addi $\leftarrow$ 12 \\
+x3  & \texttt{0xFFFFFFFB} & addi $\leftarrow$ -5 \\
+x4  & \texttt{0x00000003} & addi $\leftarrow$ 3 \\
+x5  & \texttt{0x10010000} & lui \\
+x6  & \texttt{0x00000019} & addi $\leftarrow$ 25 \\
+x7  & \texttt{0x0000001B} & add (15+12) \\
+x8  & \texttt{0x00000003} & sub (15-12) \\
+x9  & \texttt{0x0000000C} & and \\
+x10 & \texttt{0x0000000F} & or \\
+x11 & \texttt{0x00000003} & xor \\
+x12 & \texttt{0x0000000C} & slli ($3 \ll 2$) \\
+x13 & \texttt{0x00000007} & srli ($15 \gg 1$) \\
+x14 & \texttt{0xFFFFFFFD} & srai ($-5 \gg 1$) \\
+x15 & \texttt{0xFFFFFFFC} & xori ($3 \oplus -1$) \\
+x16 & \texttt{0x00000008} & ori \\
+x17 & \texttt{0x00000006} & andi \\
+x18 & \texttt{0x00000060} & sll ($12 \ll 3$) \\
+x19 & \texttt{0x00000001} & srl ($15 \gg 3$) \\
+x20 & \texttt{0xFFFFFFFF} & sra ($-5 \gg 3$) \\
+x21 & \texttt{0x0000000F} & lw Mem[0] \\
+x22 & \texttt{0x0000000C} & lw Mem[4] \\
+Mem[100] & \texttt{0x00000019} & sw x6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Waveform — ISA Sin Dependencias}
+
+Los waveforms del Programa 1 se muestran en tres capturas que cubren toda la ejecución (aproximadamente 0--310 ns).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mem1_1.png}
+\caption{Waveform Prog. 1 — Tramo inicial (0--160 ns): carga de registros y operaciones R/I-type}
+\label{fig:wave1a}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mem1_2.png}
+\caption{Waveform Prog. 1 — Tramo medio (160--310 ns): operaciones de desplazamiento, sw/lw}
+\label{fig:wave1b}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mem1_3.png}
+\caption{Waveform Prog. 1 — Tramo final (210--360 ns): escritura final en memoria y halt}
+\label{fig:wave1c}
+\end{figure}
+
+\subsubsection{Análisis del Waveform}
+
+\textbf{Fase de reset (0--20 ns):} El procesador está en reset activo (señal \texttt{reset}=1). El PC se mantiene en 0x00000000 y no se ejecutan instrucciones.
+
+\textbf{Fase inicial — carga de registros (20--70 ns):} Tras levantar el reset, el PC avanza de 4 en 4 bytes (instrucciones en word):
+\begin{itemize}
+  \item PC=0x00 → 0x04 → 0x08 → ... se observa en la primera figura.
+  \item \texttt{InstrF} va presentando los opcodes en hexadecimal: \texttt{00f00093} (addi x1,x0,15), \texttt{00c00113} (addi x2,x0,12), etc.
+  \item \texttt{InstrD} va un ciclo retrasado respecto a \texttt{InstrF}, pues debe pasar por el registro IF/ID.
+  \item \texttt{PCE} va dos ciclos después del fetch, reflejando el PC en la etapa Execute.
+\end{itemize}
+
+\textbf{Primeros resultados visibles (~70--100 ns):} \texttt{ALUResultE} empieza a mostrar resultados: \texttt{0x0000000F} (x1=15), luego \texttt{0x0000000C} (x2=12). Estos valores aparecen en \texttt{ALUResultM} un ciclo después y en \texttt{ResultW} dos ciclos después, confirmando la propagación por el pipeline.
+
+\textbf{Registro \texttt{RdW} (destinación en WB):} Se observan los valores 0x01, 0x02, 0x03... correspondiendo a los registros de destino x1, x2, x3... que van siendo escritos secuencialmente en el banco de registros.
+
+\textbf{Operaciones de memoria (~180--240 ns):} \texttt{MemWrite} se activa en alto cuando las instrucciones \texttt{sw} alcanzan la etapa MEM. \texttt{DataAdr} muestra las direcciones 0x0, 0x4 y 0x64 (=100) y \texttt{WriteData} contiene los valores correspondientes (15, 12, 25). Esta secuencia coincide exactamente con los \texttt{sw} del programa.
+
+\textbf{Carga de memoria con lw}: Después de los \texttt{sw}, los \texttt{lw} leen las mismas posiciones. Se observa que \texttt{ReadDataM} devuelve 0x0000000F y 0x0000000C, que luego aparecen como \texttt{ResultW} en WB, escribiéndose correctamente en x21 y x22.
+
+\textbf{Resultado final:} La escritura \texttt{sw x6, 100(x0)} deposita 0x00000019 (=25) en Mem[100], lo que se verifica viendo \texttt{MemWrite}=1, \texttt{DataAdr}=0x64, \texttt{WriteData}=0x19 coincidiendo, y en el waveform se aprecia en la tercera imagen. El programa termina en el \texttt{beq x0,x0,0} que forma un lazo infinito, manteniéndose el PC estable.
+
+Todos los valores intermedios y finales coinciden con los esperados en la Tabla~\ref{tab:resultados1}, lo que \textbf{confirma que el procesador ejecuta correctamente todas las instrucciones ISA sin dependencias}.
+
+% ============================================================
+\section{Teoría de la Hazard Unit}
+% ============================================================
+
+\subsection{Tipos de Hazards en un Pipeline}
+
+Al ejecutar instrucciones en paralelo, pueden surgir \textbf{hazards} que comprometen la corrección del resultado si no se gestionan adecuadamente. Hay tres tipos:
+
+\subsubsection{Data Hazards (Dependencias de Datos)}
+
+Ocurren cuando una instrucción depende de un resultado que todavía no ha sido escrito. En el pipeline de 5 etapas, una instrucción en EX puede necesitar un valor que la instrucción anterior todavía tiene en EX/MEM o MEM/WB. Hay dos soluciones:
+
+\begin{itemize}
+  \item \textbf{Forwarding (cortocircuito):} Redirigir el resultado desde la salida del registro EX/MEM o MEM/WB directamente a la entrada de la ALU, sin esperar que llegue al banco de registros. Resuelve RAW hazards de 1 y 2 ciclos.
+  \item \textbf{Stalling (burbuja):} Cuando el forwarding no es suficiente (caso \texttt{lw} seguido inmediatamente de un uso — \textit{load-use hazard}), se congela el pipeline 1 ciclo: se frena IF e ID, y se inserta una burbuja (NOP) en EX.
+\end{itemize}
+
+\subsubsection{Control Hazards (Dependencias de Control)}
+
+Ocurren con instrucciones de salto (\texttt{beq}, \texttt{bne}, \texttt{blt}, \texttt{bge}, \texttt{jal}, \texttt{jalr}). La decisión de salto se toma en la etapa EX, pero para entonces ya han entrado al pipeline las 2 instrucciones siguientes. El procesador las \textbf{flushea} (descarta) insertando burbujas cuando \texttt{PCSrcE=1}, garantizando que no se ejecuten instrucciones del camino no tomado.
+
+\subsubsection{Structural Hazards}
+
+No se presentan en este diseño gracias a memorias separadas (IMEM y DMEM) y al esquema de escritura en negedge del banco de registros, que permite leer en el mismo ciclo en que se escribe.
+
+\subsection{Sin Hazard Unit — Comportamiento Incorrecto}
+
+Con \texttt{`define NO\_HAZARD} activado, las salidas de forwarding se fuerzan a \texttt{00} (siempre lee del banco de registros), los stalls y flushes se deshabilitan. Los programas 2, 3 y 4 \textbf{fallan} porque:
+\begin{itemize}
+  \item En el Programa 2 (Forwarding): la instrucción \texttt{addi x2, x1, 10} usaría el valor antiguo de x1 (0) en lugar de 5 recién calculado.
+  \item En el Programa 3 (Stalling): el \texttt{add x3, x2, x1} leería x2=0 en lugar del valor cargado por \texttt{lw}.
+  \item En el Programa 4 (Flushing): las instrucciones en el camino no tomado se ejecutarían incorrectamente modificando registros.
+\end{itemize}
+
+% ============================================================
+\section{Implementación de la Hazard Unit}
+% ============================================================
+
+\subsection{Descripción de Cambios en el Código}
+
+\subsubsection{Módulo \texttt{hazard.v}}
+
+La unidad de hazard recibe como entradas los registros fuente y destino de las etapas EX, MEM y WB, y genera señales de control para el datapath y el controlador:
+
+\begin{lstlisting}[style=verilog, caption={Lógica de forwarding en hazard.v}]
+// forward: 00=regfile, 01=writeback, 10=memory
+always @* begin
+  // SrcAE (primer operando de la ALU)
+  if      ((Rs1E == RdM) & RegWriteM & (Rs1E != 0)) fAE = 2'b10; // EX/MEM forward
+  else if ((Rs1E == RdW) & RegWriteW & (Rs1E != 0)) fAE = 2'b01; // MEM/WB forward
+  else                                              fAE = 2'b00; // del regfile
+
+  // SrcBE (segundo operando)
+  if      ((Rs2E == RdM) & RegWriteM & (Rs2E != 0)) fBE = 2'b10;
+  else if ((Rs2E == RdW) & RegWriteW & (Rs2E != 0)) fBE = 2'b01;
+  else                                              fBE = 2'b00;
+end
+
+// stall load-use: lw en EX y la instr en decode usa su destino
+assign lwStall = ResultSrcE0 & ((Rs1D == RdE) | (Rs2D == RdE));
+
+assign StallF = lwStall;       // congela el PC
+assign StallD = lwStall;       // congela IF/ID
+assign FlushE = lwStall | PCSrcE; // burbuja en ID/EX
+assign FlushD = PCSrcE;        // descarta lo que esta en IF/ID al saltar
+\end{lstlisting}
+
+\subsubsection{Integración en \texttt{datapath.v} — Muxes de Forwarding}
+
+En la etapa EX se utilizan dos \texttt{mux3} para seleccionar el operando correcto para la ALU:
+
+\begin{lstlisting}[style=verilog, caption={Muxes de forwarding en datapath.v}]
+// ForwardAE: 00=regfile, 01=WB (ResultW), 10=MEM (ALUResultM)
+mux3 #(32) faemux(.d0(RD1E), .d1(ResultW), .d2(ALUResultM),
+                  .s(ForwardAE), .y(SrcAE));
+mux3 #(32) fbemux(.d0(RD2E), .d1(ResultW), .d2(ALUResultM),
+                  .s(ForwardBE), .y(WriteDataE));
+\end{lstlisting}
+
+\subsubsection{Registros con Enable y Clear}
+
+Para implementar stalls y flushes, los registros de pipeline deben ser controlables:
+
+\begin{itemize}
+  \item \textbf{\texttt{flopenr}:} Registro con reset asíncrono y enable. Usado para el PC (\texttt{StallF $\Rightarrow$ \textasciitilde en}).
+  \item \textbf{\texttt{flopenrc}:} Registro con reset, enable y clear. Usado para IF/ID (\texttt{StallD $\Rightarrow$ \textasciitilde en}, \texttt{FlushD $\Rightarrow$ clear}).
+  \item \textbf{\texttt{floprc}:} Registro con reset y clear. Usado para ID/EX (\texttt{FlushE $\Rightarrow$ clear}).
+  \item \textbf{\texttt{flopr}:} Registro simple con reset. Usado para EX/MEM y MEM/WB.
+\end{itemize}
+
+\subsection{Diagrama de Datapath con Hazard Unit}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{datapath.png}
+\caption{Datapath con Hazard Unit}
+\label{fig:datapath}
+\end{figure}
+
+% ============================================================
+\section{Programas de Prueba con Hazard Unit}
+% ============================================================
+
+\subsection{Programa 2 — Test de Forwarding}
+
+\subsubsection{Código Ensamblador}
+
+\begin{lstlisting}[style=asm, caption={Programa 02 — Test de Forwarding}]
+[00] addi x1, x0,  5     # x1 = 5
+[01] addi x2, x1, 10     # x2 = x1+10 = 15  (depende de x1: RAW 1 ciclo)
+[02] add  x3, x2, x1     # x3 = x2+x1 = 20  (depende de x2: RAW 1 ciclo)
+[03] sub  x4, x3, x2     # x4 = x3-x2 = 5   (depende de x3: RAW 1 ciclo)
+[04] add  x5, x4, x3     # x5 = x4+x3 = 25  (depende de x4: RAW 1 ciclo)
+[05] sw   x5, 100(x0)    # Mem[100] = 25     (verificacion)
+[06] beq  x0, x0, 0      # Halt
+\end{lstlisting}
+
+\subsubsection{Dependencias y Mecanismo de Forwarding}
+
+Cada instrucción consume el resultado de la inmediatamente anterior (RAW a 1 ciclo de distancia). Sin forwarding, todas usarían valores desactualizados. Con la hazard unit:
+
+\begin{itemize}
+  \item \textbf{[01] addi x2, x1, 10}: cuando [01] está en EX, [00] está en MEM. \texttt{Rs1E=x1, RdM=x1} $\Rightarrow$ \texttt{ForwardAE=10} (desde EX/MEM). La ALU recibe el valor correcto 5.
+  \item \textbf{[02] add x3, x2, x1}: cuando [02] está en EX, [01] está en MEM. \texttt{Rs1E=x2, RdM=x2} $\Rightarrow$ \texttt{ForwardAE=10}. Valor correcto 15.
+  \item \textbf{[03] sub x4, x3, x2}: similar, forward desde EX/MEM para x3=20, forward desde MEM/WB para x2=15.
+  \item \textbf{[04] add x5, x4, x3}: forward EX/MEM para x4=5, forward MEM/WB para x3=20.
+\end{itemize}
+
+El resultado final es \texttt{x5=25=0x19}, que se escribe en Mem[100].
+
+\subsubsection{Waveform — Forwarding}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mem2.png}
+\caption{Waveform Prog. 2 — Test de Forwarding. Se observan \texttt{ForwardAE} y \texttt{ForwardBE} activos con valores \texttt{10} y \texttt{01}}
+\label{fig:wave2}
+\end{figure}
+
+\subsubsection{Análisis del Waveform de Forwarding}
+
+En la figura \ref{fig:wave2} se pueden identificar claramente los siguientes comportamientos:
+
+\textbf{Señales de forwarding activas:} Se observa que \texttt{ForwardAE} toma el valor \texttt{2} (binario \texttt{10}, forward desde EX/MEM) durante los ciclos en que instrucciones dependientes están en la etapa EX. Cuando la instrucción predecesora ha avanzado a MEM/WB, \texttt{ForwardAE} toma el valor \texttt{1} (\texttt{01}, forward desde WB). \texttt{ForwardBE} muestra el mismo comportamiento para el segundo operando.
+
+\textbf{No hay stalls:} Las señales \texttt{StallF} y \texttt{StallD} permanecen en 0 durante toda la ejecución. El forwarding resuelve todos los hazards sin introducir ciclos de espera, manteniéndose el CPI en 1 para instrucciones R/I consecutivas.
+
+\textbf{Secuencia de resultados:} \texttt{ALUResultE} muestra la cadena \texttt{0x5 $\to$ 0xF $\to$ 0x14 $\to$ 0x5 $\to$ 0x19}, que corresponde exactamente a 5, 15, 20, 5, 25 — los valores correctos de x1 a x5.
+
+\textbf{Verificación final:} \texttt{MemWrite}=1 con \texttt{DataAdr}=\texttt{0x64} y \texttt{WriteData}=\texttt{0x19} confirma que \texttt{sw x5, 100(x0)} deposita correctamente 25 en Mem[100].
+
+\subsection{Programa 3 — Test de Stalling}
+
+\subsubsection{Código Ensamblador}
+
+\begin{lstlisting}[style=asm, caption={Programa 03 — Test de Stalling (load-use hazard)}]
+[00] addi x1, x0,  7      # x1 = 7
+[01] addi x4, x0,  0      # NOP (relleno)
+[02] addi x4, x0,  0      # NOP (relleno)
+[03] sw   x1, 80(x0)      # Mem[80] = 7
+[04] addi x0, x0,  0      # NOP
+[05] lw   x2, 80(x0)      # x2 <- Mem[80] = 7
+[06] add  x3, x2, x1      # x3 = x2+x1 = 14  (load-use: depende de lw anterior!)
+[07] addi x0, x0,  0      # NOP
+[08] addi x0, x0,  0      # NOP
+[09] sw   x3, 100(x0)     # Mem[100] = 14 (verificacion)
+[10] beq  x0, x0,  0      # Halt
+\end{lstlisting}
+
+\subsubsection{Dependencia Load-Use y Stall}
+
+La instrucción [06] \texttt{add x3, x2, x1} necesita x2, que es el destino del \texttt{lw} en [05]. El \texttt{lw} no produce su resultado hasta la etapa MEM, por lo que cuando [06] llega a EX, x2 aún no está disponible ni siquiera en EX/MEM. El forwarding no es suficiente aquí.
+
+La hazard unit detecta esta condición con:
+\[
+\texttt{lwStall} = \texttt{ResultSrcE0}\ \&\ (\texttt{Rs1D} == \texttt{RdE}\ |\ \texttt{Rs2D} == \texttt{RdE})
+\]
+
+donde \texttt{ResultSrcE0=1} indica que la instrucción en EX es un \texttt{lw}. La respuesta es:
+\begin{itemize}
+  \item Congelar el PC (\texttt{StallF=1}) y el registro IF/ID (\texttt{StallD=1}) durante 1 ciclo.
+  \item Insertar una burbuja en el registro ID/EX (\texttt{FlushE=1}): todas las señales de control se ponen a 0, generando un NOP.
+  \item En el ciclo siguiente, el valor de x2 ya está en MEM/WB y puede ser forwardeado normalmente.
+\end{itemize}
+
+El resultado final es x3=14=0x0E, que se escribe en Mem[100].
+
+\subsubsection{Waveform — Stalling}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mem3.png}
+\caption{Waveform Prog. 3 — Test de Stalling. Se observan \texttt{StallF=1}, \texttt{StallD=1} y \texttt{FlushE=1} durante el ciclo de stall}
+\label{fig:wave3}
+\end{figure}
+
+\subsubsection{Análisis del Waveform de Stalling}
+
+En la figura \ref{fig:wave3} se identifican claramente:
+
+\textbf{Detección del load-use hazard:} Cuando el \texttt{lw x2, 80(x0)} se encuentra en la etapa EX (\texttt{RdE=x2}) y la instrucción \texttt{add x3, x2, x1} está en la etapa ID (\texttt{Rs1D=x2}), la señal \texttt{StallF} sube a \texttt{1} y simultáneamente \texttt{StallD=1}. Esto se aprecia claramente en el waveform alrededor de los 100 ns.
+
+\textbf{Burbuja en EX:} La señal \texttt{FlushE=1} en el mismo ciclo inserta un NOP en la etapa EX. El \texttt{InstrD} se congela mostrando la instrucción \texttt{add} durante 2 ciclos consecutivos (el ciclo normal más el stall).
+
+\textbf{Forwarding posterior al stall:} Una vez que el \texttt{lw} avanza a MEM y produce su resultado, la hazard unit activa \texttt{ForwardAE=01} para pasar el valor de x2 desde WB directamente al primer operando de la ALU del \texttt{add}. Se puede verificar en el waveform que \texttt{ForwardAE} cambia de valor justo después del stall.
+
+\textbf{Corrección del resultado:} \texttt{ALUResultE} muestra \texttt{0x0E} (=14) para la instrucción \texttt{add}, confirmando que x2=7 y x1=7 fueron correctamente leídos. La posterior ejecución del \texttt{sw} deposita 0x0E en Mem[100] con \texttt{MemWrite=1}.
+
+\subsection{Programa 4 — Test de Flushing}
+
+\subsubsection{Código Ensamblador}
+
+\begin{lstlisting}[style=asm, caption={Programa 04 — Test de Flushing (saltos condicionales y JAL/JALR)}]
+[00] addi x1, x0,  1       # x1 = 1
+[01] addi x2, x0,  2       # x2 = 2
+[02] addi x3, x0,  0       # x3 = 0
+[03] addi x6, x0,  0       # x6 = 0
+[04] beq  x1, x1, +12      # BEQ toma -> salta a [07], flush [05][06]
+[05] addi x3, x3, 10       # NO ejecuta (flush)
+[06] addi x3, x3, 20       # NO ejecuta (flush)
+[07] bne  x1, x2, +12      # BNE toma (1!=2) -> salta a [10], flush [08][09]
+[08] addi x3, x3, 10       # NO ejecuta (flush)
+[09] addi x3, x3, 20       # NO ejecuta (flush)
+[10] blt  x1, x2, +12      # BLT toma (1<2) -> salta a [13], flush [11][12]
+[11] addi x3, x3, 10       # NO ejecuta (flush)
+[12] addi x3, x3, 20       # NO ejecuta (flush)
+[13] bge  x2, x1, +12      # BGE toma (2>=1) -> salta a [16], flush [14][15]
+[14] addi x3, x3, 10       # NO ejecuta (flush)
+[15] addi x3, x3, 20       # NO ejecuta (flush)
+[16] jal  x4, +20          # JAL salta a [21], x4=PC+4=dir([17])=0x44, flush [17][18]
+[17] addi x6, x0,  7       # se ejecuta luego, al volver por el JALR
+[18] beq  x0, x0, +24      # se ejecuta luego (salta a [24])
+[19] addi x3, x3, 30       # NO ejecuta (PC saltado por el JAL)
+[20] addi x3, x3, 40       # NO ejecuta (PC saltado por el JAL)
+[21] jalr x0,  0(x4)       # JALR: salta a x4 = dir([17]) = 0x44, x0=0 (no escribe)
+[22] addi x3, x3, 50       # NO ejecuta (flush)
+[23] addi x3, x3, 60       # NO ejecuta (flush)
+[24] sw   x3,  96(x0)      # Mem[96]  = x3 = 0  (nada acumulado)
+[25] sw   x6, 100(x0)      # Mem[100] = x6 = 7  (asignado en [17] tras el JALR)
+[26] beq  x0, x0,   0      # Halt
+\end{lstlisting}
+
+\subsubsection{Mecanismo de Flushing}
+
+Cada salto tomado hace que \texttt{PCSrcE=1} en la etapa EX, lo que activa \texttt{FlushD=1} (descarta la instrucción que entró al pipeline en IF durante el ciclo del branch) y \texttt{FlushE=1} (descarta la instrucción que entró en ID). Esto genera 2 ciclos de penalización por cada salto tomado.
+
+El flujo de ejecución real es:
+\begin{enumerate}
+  \item BEQ toma $\to$ PC va a [07]. Se descartan [05] y [06]. x3 permanece 0.
+  \item BNE toma ($1 \neq 2$) $\to$ PC va a [10]. Se descartan [08] y [09]. x3 permanece 0.
+  \item BLT toma ($1 < 2$) $\to$ PC va a [13]. Se descartan [11] y [12]. x3 permanece 0.
+  \item BGE toma ($2 \geq 1$) $\to$ PC va a [16]. Se descartan [14] y [15]. x3 permanece 0.
+  \item JAL $\to$ PC va a [21], x4 $\leftarrow$ PC+4 = dirección de [17] = 0x44. Se descartan [17] y [18].
+  \item JALR x0, 0(x4) $\to$ PC va a x4 = 0x44 = [17]. x0 = 0 (no tiene efecto). Se descartan [22] y [23].
+  \item A partir de [17] se ejecuta la secuencia \texttt{addi x6,x0,7} (x6=7) $\to$ \texttt{beq x0,x0,+24} salta a [24].
+  \item \texttt{sw x3, 96(x0)}: Mem[96]=0 y \texttt{sw x6, 100(x0)}: Mem[100]=7.
+\end{enumerate}
+
+\subsubsection{Waveforms — Flushing}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mem4_1.png}
+\caption{Waveform Prog. 4 — Tramo inicial (0--150 ns): BEQ, BNE, BLT — se activa \texttt{PCSrcE} y \texttt{FlushD/FlushE}}
+\label{fig:wave4a}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mem4_2.png}
+\caption{Waveform Prog. 4 — Tramo medio (170--310 ns): BGE, JAL y JALR — se observan múltiples flushes}
+\label{fig:wave4b}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mem4_3.png}
+\caption{Waveform Prog. 4 — Tramo final (280--422 ns): ejecución del camino de retorno por JALR y resultado final}
+\label{fig:wave4c}
+\end{figure}
+
+\subsubsection{Análisis del Waveform de Flushing}
+
+\textbf{Primera figura (0--150 ns) — BEQ, BNE, BLT:}
+
+\textbf{BEQ en [04]:} Cuando el BEQ alcanza la etapa EX, se comparan x1=1 con x1=1. La ALU calcula la resta y obtiene Zero=1. Como BEQ usa \texttt{funct3=000}, \texttt{BranchTakenE=ZeroE=1}, por lo tanto \texttt{PCSrcE=1}. Se activan simultáneamente \texttt{FlushD=1} y \texttt{FlushE=1}. En el waveform, \texttt{PCTargetE} muestra la dirección destino correcta (PC del BEQ + 12). Las dos instrucciones que habían entrado al pipeline ([05] y [06]) se convierten en burbujas: sus señales de control son cero y no modifican estado alguno.
+
+\textbf{BNE en [07]:} Con x1=1 $\neq$ x2=2, Zero=0, \texttt{BranchTakenE=\textasciitilde Zero=1}. Nuevo flush hacia [10]. En el waveform se puede verificar que \texttt{PCSrcE} pulsa a 1 nuevamente y el PC salta.
+
+\textbf{BLT en [10]:} Con x1=1 < x2=2, la ALU ejecuta SLT (resta y compara). El resultado de SLT es 1 (distinto de cero), por lo que Zero=0 y \texttt{BranchTakenE=\textasciitilde Zero=1}. Nuevo flush hacia [13].
+
+\textbf{Segunda figura (170--310 ns) — BGE, JAL, JALR:}
+
+\textbf{BGE en [13]:} La ALU ejecuta SLT entre rs1=x2=2 y rs2=x1=1. Como $2 \not< 1$, el resultado de SLT es 0, por lo que \texttt{ZeroE=1}. El funct3 de BGE (\texttt{101}) hace \texttt{BranchTakenE=ZeroE=1} $\Rightarrow$ salto tomado. Se hace flush hacia [16].
+
+\textbf{JAL en [16]:} No depende de la ALU para la condición; \texttt{JumpE=1} hace \texttt{PCSrcE=1} siempre. x4 recibe PC+4 = dirección de [17] = \texttt{0x44}. El waveform muestra \texttt{RdW=0x04} (registro 4) recibiendo el valor \texttt{0x44} en WB. Nuevo flush.
+
+\textbf{JALR en [21]:} Cuando llega a EX, la ALU suma rs1=x4=0x44 con imm=0, produciendo \texttt{ALUResultE=0x44}. El datapath aplica la máscara del bit 0: \texttt{PCJumpTargetE = \{ALUResultE[31:1], 1'b0\} = 0x44}. \texttt{JumpE=1} $\Rightarrow$ nuevo flush.
+
+\textbf{Tercera figura (280--422 ns) — Secuencia de retorno y resultado final:}
+
+Tras el JALR, el PC retorna a [17] = \texttt{addi x6, x0, 7}. Esta instrucción se ejecuta correctamente, poniendo x6=7. Luego el \texttt{beq x0,x0,+24} en [18] salta a [24]. Las instrucciones sw finales depositan \texttt{0x00000000} en Mem[96] (x3 nunca fue modificado) y \texttt{0x00000007} en Mem[100] (x6=7). Esto se observa en el waveform con \texttt{MemWrite=1}, \texttt{DataAdr=0x64}, \texttt{WriteData=0x7}. El procesador finaliza en el \texttt{beq x0,x0,0} que actúa como halt.
+
+Todos los saltos de control funcionaron correctamente: \textbf{x3=0} (nunca acumuló valores de los caminos no tomados) y \textbf{x6=7} (asignado únicamente en el camino correcto post-JALR).
+
+% ============================================================
+\section{Rendimiento}
+% ============================================================
+
+El objetivo del pipeline es acercarse a un CPI de 1, es decir, completar una instrucción por ciclo. En la práctica, los \emph{stalls} introducidos por los load-use hazards y los \emph{flushes} provocados por los saltos tomados elevan ligeramente este valor. Aun así, gracias al solapamiento de etapas, la organización pipeline reduce de forma significativa el tiempo total de ejecución frente a las versiones de ciclo único y multiciclo.
+
+La Figura~\ref{fig:perf} compara el tiempo de ejecución de las tres organizaciones para un mismo programa, usando como referencia los valores del libro de Harris \& Harris. El pipeline resulta aproximadamente $1.7\times$ más rápido que la implementación de ciclo único.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar, width=0.72\textwidth, height=5.2cm, bar width=22pt,
+    symbolic x coords={Single-cycle, Multicycle, Pipelined}, xtick=data,
+    ylabel={Tiempo (s)}, ymin=0, ymax=180,
+    nodes near coords, nodes near coords style={font=\small},
+    enlarge x limits=0.28, tick label style={font=\small}, label style={font=\small},
+]
+\addplot[fill=blue!30, draw=blue!55!black] coordinates {(Single-cycle,75) (Multicycle,155) (Pipelined,43)};
+\end{axis}
+\end{tikzpicture}
+\caption{Tiempo de ejecución para un mismo programa en las tres organizaciones (valores de referencia de Harris \& Harris). El pipeline es $\approx 1.7\times$ más rápido que el de ciclo único.}
+\label{fig:perf}
+\end{figure}
+
+% ============================================================
+\section{Conclusiones}
+% ============================================================
+
+\begin{enumerate}
+  \item Se implementó con éxito un procesador RISC-V pipeline de 5 etapas en Verilog, soportando 25 instrucciones incluyendo todas las variantes R-type, I-type ALU, LW, SW, cuatro tipos de branch (BEQ, BNE, BLT, BGE), JAL, JALR y LUI.
+
+  \item El programa ISA sin dependencias valida correctamente el funcionamiento de cada instrucción de forma aislada, confirmando que el datapath, la ALU y la unidad de control generan resultados correctos en todas las etapas.
+
+  \item La \textbf{Hazard Unit} resuelve los tres tipos de dependencias dinámicamente:
+  \begin{itemize}
+    \item \textit{Forwarding:} elimina stalls en dependencias RAW de 1 y 2 ciclos usando cortocircuitos desde EX/MEM y MEM/WB hacia la entrada de la ALU.
+    \item \textit{Stalling:} detecta el load-use hazard y congela el pipeline exactamente 1 ciclo, garantizando que el valor cargado por \texttt{lw} esté disponible antes de su uso.
+    \item \textit{Flushing:} descarta instrucciones incorrectamente captadas tras saltos tomados, manteniendo la integridad del estado del procesador.
+  \end{itemize}
+
+  \item Los waveforms de simulación verifican el comportamiento correcto en todos los casos, con los resultados finales coincidiendo exactamente con los valores esperados teóricamente.
+\end{enumerate}
+
+\end{document}

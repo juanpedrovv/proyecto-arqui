@@ -1,12 +1,5 @@
-# asm.ps1 - Ensamblador minimo RISC-V (RV32I, subconjunto del Cuadro 1)
-#
-# Uso:   pwsh tools/asm.ps1 -in mem/01_isa_sin_deps.s -out mem/01_isa_sin_deps.mem
-#
-# Soporta: lw, sw, addi, slli, xori, srli, srai, ori, andi, add, sub, sll, xor,
-#          srl, sra, or, and, lui, beq, bne, blt, bge, jalr, jal, nop.
-# Etiquetas (label:) y referencias a etiquetas en branches/jal. Registros x0..x31.
-# Inmediatos en decimal (con signo) o hex (0x...). Comentarios con '#'.
-# Salida: un word hexadecimal de 8 digitos por linea (formato $readmemh).
+# asm.ps1 - Ensamblador minimo RISC-V (subconjunto del Cuadro 1).
+# Uso: pwsh tools/asm.ps1 -in archivo.s -out archivo.mem
 
 param(
   [Parameter(Mandatory=$true)][string]$in,
