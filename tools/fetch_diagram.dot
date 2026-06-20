@@ -1,0 +1,42 @@
+// Diagrama de la etapa de Fetch con la extension 'C'.
+// Render: dot -Tpng tools/fetch_diagram.dot -o informe/img/fetch_datapath.png
+// Los bloques en rojo son lo nuevo respecto al fetch del libro (parte 1).
+digraph fetch {
+  rankdir=LR;
+  bgcolor="white";
+  node [fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9];
+
+  // --- nodos del libro (parte 1) ---
+  pc    [shape=box, style="rounded,filled", fillcolor="#eef2f7", label="PC\n(flopenr)"];
+  imem  [shape=box, style="filled", fillcolor="#eef2f7", label="imem\n(halfwords)"];
+  pcmux [shape=invtrapezium, style="filled", fillcolor="#eef2f7", label="PCmux"];
+  ifid  [shape=box, style="filled", fillcolor="#eef2f7", label="IF/ID\n(InstrD)"];
+
+  // --- nodos nuevos (extension C) ---
+  dec   [shape=box, style="filled", fillcolor="#ffe3e3", color="#cf222e", label="decompressor\n16 -> 32"];
+  imux  [shape=invtrapezium, style="filled", fillcolor="#ffe3e3", color="#cf222e", label="mux\nCompressed"];
+  add   [shape=box, style="rounded,filled", fillcolor="#ffe3e3", color="#cf222e", label="+ (2 o 4)"];
+  det   [shape=diamond, style="filled", fillcolor="#ffe3e3", color="#cf222e", label="InstrF[1:0]\n!= 11 ?"];
+
+  // --- camino de la instruccion ---
+  pc   -> imem   [label="PCF"];
+  imem -> dec    [label="InstrF[15:0]"];
+  imem -> imux   [label="InstrF (32b crudos)"];
+  dec  -> imux   [label="InstrDecompF"];
+  imux -> ifid   [label="InstrExpF"];
+
+  // --- deteccion de comprimida ---
+  imem -> det    [style=dashed, label="InstrF[1:0]"];
+  det  -> imux   [style=dashed, color="#cf222e", label="CompressedF (select)"];
+  det  -> add    [style=dashed, color="#cf222e", label="2 o 4"];
+
+  // --- camino del PC ---
+  pc    -> add   [label="PCF"];
+  add   -> pcmux [label="PCPlusIncF"];
+  pcmux -> pc    [label="PCNextF"];
+  exec  [shape=plaintext, label="PCJumpTargetE\n(desde Execute)"];
+  exec -> pcmux [label="PCSrcE"];
+
+  { rank=same; dec; imux; }
+}

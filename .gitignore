@@ -3,7 +3,11 @@ build/
 *.out
 *.vvp
 
-# Waveforms generados por la simulacion (se regeneran con tools/run_all.ps1).
+# Cache de Python (tools/)
+__pycache__/
+*.pyc
+
+# Waveforms generados por la simulacion (se regeneran con tools/run_all.py).
 # Las sesiones de GTKWave (.gtkw) si se versionan.
 waves/*.vcd
 

@@ -1,8 +1,17 @@
-# Proyecto 2 — Parte 1 (E1): Procesador RISC-V con pipeline
+# Proyecto 2 — Procesador RISC-V con pipeline + extensión 'C'
 
 Procesador RISC-V con pipeline de 5 etapas (IF / ID / EX / MEM / WB) y su hazard unit
-(forwarding, stalling y flushing), escrito en Verilog. Es la base sobre la que en E2/EF se
-construirá la extensión 'A' (atómica). **Esta entrega (E1) NO incluye la extensión 'A'.**
+(forwarding, stalling y flushing), escrito en Verilog, con la extensión 'C' (instrucciones
+comprimidas) encima. El proyecto se entrega en dos partes:
+
+- **E1 — pipeline base.** El procesador de 5 etapas y la hazard unit. Detalle abajo y en
+  `informe/informe_E1.*`.
+- **E2 — extensión 'C'.** Un descompresor en Fetch que traduce las instrucciones de 16 bits a su
+  forma de 32 bits antes de Decode, así el resto del pipeline no cambia. Detalle en
+  `docs/05_extension_c.md` e `informe/informe_E2.*`.
+
+> En la E1 supusimos que la E2 sería la extensión 'A' (atómica); el enunciado de la parte 2 aclaró
+> que es la **'C'**. Como la E1 es solo el pipeline base, eso no afecta nada de lo entregado.
 
 El diseño sigue el libro de Harris & Harris, *Digital Design and Computer Architecture
 (RISC-V Edition)*, capítulo 7.5 (Figura 7.61).
@@ -33,6 +42,7 @@ Detalle de cada carpeta:
   - `mux2.v`, `mux3.v`, `flopr.v`, `flopenr.v`, `floprc.v`, `flopenrc.v` — multiplexores y
     flip-flops (con enable y clear para los registros del pipeline).
   - `top.v`, `imem.v`, `dmem.v` — el top-level y las memorias de instrucciones y de datos.
+  - `decompressor.v` — (E2) expande las instrucciones comprimidas de 16 bits a 32 bits en Fetch.
 - **`test/`** — `riscvtb.v`: un testbench parametrizado que imprime una traza por ciclo, vuelca
   el waveform y al final compara la memoria con el valor esperado (PASS / FAIL). Trae un módulo
   raíz por programa (`tb_prog1` a `tb_prog4`).
@@ -107,6 +117,35 @@ Módulos raíz: `tb_prog1` (ISA), `tb_prog2` (forwarding), `tb_prog3` (stalling)
 
 ```powershell
 pwsh tools/asm.ps1 -in mem/02_forwarding.s -out mem/02_forwarding.mem
+```
+
+## Parte 2 (E2): extensión 'C'
+
+La E2 agrega las instrucciones comprimidas (Cuadro 1 del enunciado) con un descompresor en Fetch.
+El toolchain de esta parte corre en Linux con Python y el toolchain `riscv64-unknown-elf`
+(`as`, `ld`, `objcopy`), además de Icarus Verilog.
+
+```bash
+# Todo de una: ensambla (E1+E2), corre el test del descompresor, simula y compara tamaños
+python3 tools/run_all.py
+```
+
+Lo que hace y dónde queda:
+
+- **Test del descompresor** (`test/decomp_tb.v`, generado por `tools/gen_decomp_test.py`):
+  verifica `decompressor(16) == 32` para cada instrucción, comparando contra el ensamblador GNU
+  (34 casos).
+- **Programas RVC** (`mem/10_rvc_*`, `mem/11_rvc_*`): mezclan instrucciones de 16 y 32 bits.
+  De cada uno hay su versión RV32I (`mem/10_rv32i_*`, `mem/11_rv32i_*`), generada con
+  `tools/gen_rv32i_twin.py`, para la comparativa de tamaño. Trazas en `sim_out/`.
+- **Imágenes del informe**: `tools/wave.py` (waveforms desde el VCD), `tools/fetch_diagram.dot`
+  (diagrama del fetch) y `tools/size_chart.py` (comparativa de tamaño).
+
+```bash
+# Simular un programa RVC suelto
+python3 tools/asm.py mem/10_rvc_aritmetica.s mem/10_rvc_aritmetica.mem --march rv32ic
+iverilog -g2012 -o build/p10.out -s tb_prog10 test/riscvtb.v test/tb_rvc.v src/*.v
+vvp build/p10.out
 ```
 
 ## Cómo compilar el informe

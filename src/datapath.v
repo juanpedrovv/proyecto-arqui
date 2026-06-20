@@ -16,33 +16,42 @@ module datapath(input  clk, reset,
                 input  [31:0] ReadDataM,
                 output [4:0]  Rs1D, Rs2D, Rs1E, Rs2E, RdE, RdM, RdW);
 
-  wire [31:0] PCNextF, PCPlus4F, PCJumpTargetE;
-  wire [31:0] PCD, PCPlus4D, RD1D, RD2D, ImmExtD;
+  wire [31:0] PCNextF, PCPlusIncF, PCJumpTargetE;
+  wire [31:0] InstrDecompF, InstrExpF;
+  wire        CompressedF;
+  wire [31:0] PCD, PCPlusIncD, RD1D, RD2D, ImmExtD;
   wire [4:0]  RdD;
-  wire [31:0] RD1E, RD2E, PCE, ImmExtE, PCPlus4E;
+  wire [31:0] RD1E, RD2E, PCE, ImmExtE, PCPlusIncE;
   wire [31:0] SrcAE, SrcBE, WriteDataE, ALUResultE, PCTargetE;
-  wire [31:0] PCPlus4M;
-  wire [31:0] ALUResultW, ReadDataW, PCPlus4W, ResultW;
+  wire [31:0] PCPlusIncM;
+  wire [31:0] ALUResultW, ReadDataW, PCPlusIncW, ResultW;
 
   mux2 #(32) pcmux(
-    .d0(PCPlus4F), .d1(PCJumpTargetE), .s(PCSrcE), .y(PCNextF)
+    .d0(PCPlusIncF), .d1(PCJumpTargetE), .s(PCSrcE), .y(PCNextF)
   );
   flopenr #(32) pcreg(
     .clk(clk), .reset(reset), .en(~StallF), .d(PCNextF), .q(PCF)
   );
-  adder pcadd4(
-    .a(PCF), .b(32'd4), .y(PCPlus4F)
+
+  // Fetch con extension 'C': si instr[1:0] != 11 la instruccion es comprimida
+  // (16 bits). Se expande a 32 bits antes del registro IF/ID, y el PC avanza 2
+  // bytes en vez de 4. De aca para abajo el pipeline solo ve RV32I normal.
+  decompressor dec(.c(InstrF[15:0]), .instr(InstrDecompF));
+  assign CompressedF = (InstrF[1:0] != 2'b11);
+  assign InstrExpF   = CompressedF ? InstrDecompF : InstrF;
+  adder pcaddinc(
+    .a(PCF), .b(CompressedF ? 32'd2 : 32'd4), .y(PCPlusIncF)
   );
 
   // IF/ID
   flopenrc #(32) instr_reg(
-    .clk(clk), .reset(reset), .en(~StallD), .clear(FlushD), .d(InstrF), .q(InstrD)
+    .clk(clk), .reset(reset), .en(~StallD), .clear(FlushD), .d(InstrExpF), .q(InstrD)
   );
   flopenrc #(32) pcd_reg(
     .clk(clk), .reset(reset), .en(~StallD), .clear(FlushD), .d(PCF), .q(PCD)
   );
-  flopenrc #(32) pc4d_reg(
-    .clk(clk), .reset(reset), .en(~StallD), .clear(FlushD), .d(PCPlus4F), .q(PCPlus4D)
+  flopenrc #(32) pcincd_reg(
+    .clk(clk), .reset(reset), .en(~StallD), .clear(FlushD), .d(PCPlusIncF), .q(PCPlusIncD)
   );
 
   regfile rf(
@@ -62,7 +71,7 @@ module datapath(input  clk, reset,
   floprc #(32) rd2e_reg(.clk(clk), .reset(reset), .clear(FlushE), .d(RD2D), .q(RD2E));
   floprc #(32) pce_reg (.clk(clk), .reset(reset), .clear(FlushE), .d(PCD), .q(PCE));
   floprc #(32) imme_reg(.clk(clk), .reset(reset), .clear(FlushE), .d(ImmExtD), .q(ImmExtE));
-  floprc #(32) pc4e_reg(.clk(clk), .reset(reset), .clear(FlushE), .d(PCPlus4D), .q(PCPlus4E));
+  floprc #(32) pcince_reg(.clk(clk), .reset(reset), .clear(FlushE), .d(PCPlusIncD), .q(PCPlusIncE));
   floprc #(5)  rs1e_reg(.clk(clk), .reset(reset), .clear(FlushE), .d(Rs1D), .q(Rs1E));
   floprc #(5)  rs2e_reg(.clk(clk), .reset(reset), .clear(FlushE), .d(Rs2D), .q(Rs2E));
   floprc #(5)  rde_reg (.clk(clk), .reset(reset), .clear(FlushE), .d(RdD), .q(RdE));
@@ -78,14 +87,14 @@ module datapath(input  clk, reset,
   // EX/MEM
   flopr #(32) aluresm_reg(.clk(clk), .reset(reset), .d(ALUResultE), .q(ALUResultM));
   flopr #(32) wdm_reg    (.clk(clk), .reset(reset), .d(WriteDataE), .q(WriteDataM));
-  flopr #(32) pc4m_reg   (.clk(clk), .reset(reset), .d(PCPlus4E), .q(PCPlus4M));
+  flopr #(32) pcincm_reg (.clk(clk), .reset(reset), .d(PCPlusIncE), .q(PCPlusIncM));
   flopr #(5)  rdm_reg    (.clk(clk), .reset(reset), .d(RdE), .q(RdM));
 
   // MEM/WB
   flopr #(32) aluresw_reg(.clk(clk), .reset(reset), .d(ALUResultM), .q(ALUResultW));
   flopr #(32) rdataw_reg (.clk(clk), .reset(reset), .d(ReadDataM), .q(ReadDataW));
-  flopr #(32) pc4w_reg   (.clk(clk), .reset(reset), .d(PCPlus4M), .q(PCPlus4W));
+  flopr #(32) pcincw_reg (.clk(clk), .reset(reset), .d(PCPlusIncM), .q(PCPlusIncW));
   flopr #(5)  rdw_reg    (.clk(clk), .reset(reset), .d(RdM), .q(RdW));
 
-  mux3 #(32) resultmux(.d0(ALUResultW), .d1(ReadDataW), .d2(PCPlus4W), .s(ResultSrcW), .y(ResultW));
+  mux3 #(32) resultmux(.d0(ALUResultW), .d1(ReadDataW), .d2(PCPlusIncW), .s(ResultSrcW), .y(ResultW));
 endmodule

@@ -1,11 +1,8 @@
 // flip-flop con reset asincrono
-module flopr (input  clk, reset,
-              input  [WIDTH-1:0] d,
-              output [WIDTH-1:0] q);
-
-  parameter WIDTH = 8;
-
-  reg [WIDTH-1:0] q;
+module flopr #(parameter WIDTH = 8)
+              (input                  clk, reset,
+               input      [WIDTH-1:0] d,
+               output reg [WIDTH-1:0] q);
 
   always @(posedge clk or posedge reset) begin
     if (reset) q <= 0;
