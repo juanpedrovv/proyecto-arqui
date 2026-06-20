@@ -33,7 +33,6 @@ CASES = [
     ("c.xor   a0,a1",     "c.xor a0,a1",      "xor a0,a0,a1"),
     ("c.or    a0,a1",     "c.or a0,a1",       "or a0,a0,a1"),
     ("c.and   a0,a1",     "c.and a0,a1",      "and a0,a0,a1"),
-    ("c.mv    a0,a1",     "c.mv a0,a1",       "add a0,x0,a1"),
     ("c.lui   a0,0x10",   "c.lui a0,0x10",    "lui a0,0x10"),
     ("c.lui   a0,0x1f",   "c.lui a0,0x1f",    "lui a0,0x1f"),
     ("c.lui   a0,0xfffff","c.lui a0,0xfffff", "lui a0,0xfffff"),

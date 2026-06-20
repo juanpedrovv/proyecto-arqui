@@ -18,7 +18,7 @@ module decomp_tb;
     end
   endtask
   initial begin
-    $display("=== Test del decompressor (34 casos) ===");
+    $display("=== Test del decompressor (33 casos) ===");
     check(16'h0515, 32'h00550513, "c.addi  a0,5");
     check(16'h147d, 32'hfff40413, "c.addi  s0,-1");
     check(16'h1501, 32'hfe050513, "c.addi  a0,-32");
@@ -34,7 +34,6 @@ module decomp_tb;
     check(16'h8d2d, 32'h00b54533, "c.xor   a0,a1");
     check(16'h8d4d, 32'h00b56533, "c.or    a0,a1");
     check(16'h8d6d, 32'h00b57533, "c.and   a0,a1");
-    check(16'h852e, 32'h00b00533, "c.mv    a0,a1");
     check(16'h6541, 32'h00010537, "c.lui   a0,0x10");
     check(16'h657d, 32'h0001f537, "c.lui   a0,0x1f");
     check(16'h757d, 32'hfffff537, "c.lui   a0,0xfffff");

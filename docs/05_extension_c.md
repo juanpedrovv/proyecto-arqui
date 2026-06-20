@@ -27,8 +27,7 @@ avance 2 o 4.
 `funct3` (`c[15:13]`) y arma la instrucción de 32 bits concatenando los campos en el orden del
 formato (R/I/S/B/U/J). Los inmediatos comprimidos vienen reordenados; cada `wire` de inmediato del
 módulo deja ese reordenamiento a la vista (ej: `immLW = {5'b0, c[5], c[12:10], c[6], 2'b00}`).
-Implementa las 21 instrucciones del Cuadro 1 (más `c.mv`, que comparte el decode de la familia CR
-con `c.jr/c.jalr/c.add` y sale gratis).
+Implementa exactamente las 21 instrucciones del Cuadro 1, ni una más.
 
 **Defensa:** es una tabla de traducción, igual que las tablas de la spec RVC. No hay lógica
 "inteligente": cada caso es una concatenación de campos. Y está verificado instrucción por
@@ -101,7 +100,7 @@ Ese par de bits es lo único que decide si se usa la salida del descompresor y s
 1. **Test unitario del descompresor** (`test/decomp_tb.v`, generado por
    `tools/gen_decomp_test.py`): para cada instrucción se ensambla la forma comprimida
    (`-march=rv32ic`) y su equivalente de 32 bits (`-march=rv32i`) con el **ensamblador GNU**, y se
-   comprueba que `decompressor(16) == 32`. 34 casos, todos PASS. Compara contra la "verdad"
+   comprueba que `decompressor(16) == 32`. 33 casos, todos PASS. Compara contra la "verdad"
    oficial, no contra lo que creemos.
 2. **Programas end-to-end**: cada programa RVC (mezcla 16/32 bits) corre en el CPU y se compara su
    resultado con la versión RV32I equivalente. Ambos dan el mismo resultado → la expansión y la

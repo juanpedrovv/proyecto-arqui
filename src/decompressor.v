@@ -61,13 +61,13 @@ module decompressor(input  [15:0] c,
         3'b111: instr = {immCB[12], immCB[10:5], 5'd0, rs1p, 3'b001, immCB[4:1], immCB[11], 7'b1100011}; // c.bnez -> bne rs1',x0
       endcase
 
-      // ---- Cuadrante 2: slli, loads/stores via sp, y los CR (jr/mv/jalr/add) ----
+      // ---- Cuadrante 2: slli, loads/stores via sp, y los CR (jr/jalr/add) ----
       2'b10: case (funct3)
         3'b000: instr = {7'b0000000, shamt, rd, 3'b001, rd, 7'b0010011};                 // c.slli -> slli rd,rd,shamt
         3'b010: instr = {immLWSP, 5'd2, 3'b010, rd, 7'b0000011};                          // c.lwsp -> lw rd,imm(x2)
         3'b100: if (c[12] == 1'b0) begin
                   if (rs2 == 5'd0) instr = {12'd0, rd, 3'b000, 5'd0, 7'b1100111};         // c.jr  -> jalr x0,rd,0
-                  else             instr = {7'b0000000, rs2, 5'd0, 3'b000, rd, 7'b0110011}; // c.mv  -> add rd,x0,rs2
+                  // (rs2 != 0 con c[12]=0 seria c.mv, que no esta en el Cuadro 1)
                 end else begin
                   if (rs2 == 5'd0) instr = {12'd0, rd, 3'b000, 5'd1, 7'b1100111};         // c.jalr-> jalr x1,rd,0
                   else             instr = {7'b0000000, rs2, rd, 3'b000, rd, 7'b0110011};  // c.add -> add rd,rd,rs2

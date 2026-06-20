@@ -93,17 +93,17 @@ su forma comprimida (`-march=rv32ic`) y en su equivalente de 32 bits (`-march=rv
 testbench que comprueba `decompressor(16) == 32`:
 
 ```
-=== Test del decompressor (34 casos) ===
+=== Test del decompressor (33 casos) ===
   ok   c.addi  a0,5: c=0515 -> 00550513
   ok   c.lw    a0,8(a1): c=4588 -> 0085a503
   ok   c.swsp  a0,20(sp): c=ca2a -> 00a12a23
   ok   c.beqz  a0,-8: c=dd65 -> fe050ce3
   ok   c.j     -20: c=b7f5 -> fedff06f
-  ...  (34 casos: incluye inmediatos negativos, shamt máximo, offsets ±)
+  ...  (33 casos: incluye inmediatos negativos, shamt máximo, offsets ±)
  RESULTADO: PASS (todos los encodings coinciden)
 ```
 
-Los 34 casos pasan, comparando contra la "verdad" oficial del ensamblador (no contra una tabla
+Los 33 casos pasan, comparando contra la "verdad" oficial del ensamblador (no contra una tabla
 escrita a mano).
 
 ---
@@ -343,7 +343,7 @@ python3 tools/size_chart.py
   en Fetch (mux de descompresión, PC que avanza 2 o 4, `imem` en halfwords). Decode, Execute,
   Memory, Writeback, el control y el hazard unit no cambiaron, gracias a descomprimir antes de
   Decode.
-- El descompresor está verificado instrucción por instrucción contra el ensamblador GNU (34 casos,
+- El descompresor está verificado instrucción por instrucción contra el ensamblador GNU (33 casos,
   todos PASS), así que los encodings son correctos por construcción.
 - Los dos programas de prueba (mezclando 16 y 32 bits) corren correctamente y dan el mismo
   resultado que sus versiones RV32I, demostrando que la descompresión y la integración funcionan.
