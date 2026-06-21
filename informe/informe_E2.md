@@ -88,9 +88,9 @@ Los registros "prime" (`rd'`, `rs1'`, `rs2'`) de 3 bits se mapean a `x8`–`x15`
 ### 2.1 Verificación del descompresor (clave)
 
 Para no depender de "yo creo que el encoding es así", el descompresor se verifica instrucción por
-instrucción contra el ensamblador GNU. `tools/gen_decomp_test.py` ensambla cada instrucción en
-su forma comprimida (`-march=rv32ic`) y en su equivalente de 32 bits (`-march=rv32i`), y genera un
-testbench que comprueba `decompressor(16) == 32`:
+instrucción contra el ensamblador GNU. El testbench `test/decomp_tb.v` comprueba
+`decompressor(16) == 32` con los valores de 32 bits que da el ensamblador (cada instrucción
+comprimida con `-march=rv32ic`, su equivalente con `-march=rv32i`):
 
 ```
 === Test del decompressor (33 casos) ===
@@ -231,7 +231,7 @@ que ahí se ve directamente el resultado de la descompresión.
 
 Encadena las instrucciones de la parte 1. Éxito: `M[100] = 25`.
 
-Waveform (datos reales de la simulación, `waves/10_rvc_aritmetica.vcd`):
+Waveform en GTKWave (señales precargadas en `waves/10_rvc_aritmetica.gtkw`):
 
 ![Waveform del programa 10](img/wave_prog10.png)
 
@@ -239,11 +239,12 @@ Lo que muestra, de arriba a abajo:
 
 - `PCF` avanza +4 después de una instrucción de 32 bits y +2 después de una comprimida
   (0 → 4 → 6 → a → c → e ...). Es exactamente el manejo del PC que pide la extensión.
-- `InstrF` es lo crudo de la imem; para las comprimidas se ve el halfword de 16 bits
-  (`0515`, `952e`, `8d0d`, ...).
-- `Compressed` se prende justo en las comprimidas.
-- `InstrD` es la instrucción ya expandida a 32 bits (`0515` → `00550513` = `addi a0,a0,5`), con su
-  mnemónico debajo.
+- `InstrF` son los 32 bits crudos que devuelve la imem. Cuando la instrucción es comprimida solo
+  cuentan los 16 bits bajos (ej. en PC=4 se lee `05930515`, y el `0515` es el `c.addi`; el `0593`
+  ya es parte de la siguiente).
+- `CompressedF` se prende justo en las comprimidas.
+- `InstrD` es la instrucción ya expandida a 32 bits (`0515` → `00550513` = `addi a0,a0,5`). Esta es
+  la que entra al pipeline.
 
 Traza por ciclo (resultados intermedios):
 
@@ -271,12 +272,13 @@ con una función llamada por `c.jal` (= 20), y le suma 5 con una función llamad
 `c.jalr` (= 25). Usa `c.lwsp`/`c.swsp` para el stack y `c.beqz` para una decisión. Éxito:
 `M[100] = 25`.
 
-Waveform de la llamada/retorno comprimidos:
+Waveform en GTKWave de la llamada/retorno comprimidos:
 
 ![Waveform del programa 11](img/wave_prog11.png)
 
-Se ve el `c.jal` (ciclo 49) que salta a `double` (PC → `0x60`), el `c.add` que dobla `a0`, y el
-`c.jr` que vuelve (PC → `0x44`). El PC salta a direcciones alineadas a 2 bytes sin problema.
+Se ve el `c.jal` (`InstrD = 01e000ef`) que salta a `double` (PC → `0x60`), el `c.add` que dobla
+`a0` (`00a50533`), y el `c.jr` que vuelve (`00008067`, PC → `0x44`). El PC salta a direcciones
+alineadas a 2 bytes sin problema.
 
 Resultados (volcado final):
 
@@ -325,12 +327,14 @@ python3 tools/asm.py mem/10_rvc_aritmetica.s mem/10_rvc_aritmetica.mem --march r
 iverilog -g2012 -o build/p10.out -s tb_prog10 test/riscvtb.v test/tb_rvc.v src/*.v
 vvp build/p10.out
 
-# Test unitario del descompresor (contra el ensamblador GNU)
-python3 tools/gen_decomp_test.py
+# Test unitario del descompresor (tabla de encodings, valores del ensamblador GNU)
 iverilog -g2012 -o build/dec.out -s decomp_tb test/decomp_tb.v src/decompressor.v && vvp build/dec.out
 
-# Imágenes del informe (waveforms, diagrama de fetch, gráfico de tamaño)
-python3 tools/wave.py waves/10_rvc_aritmetica.vcd informe/img/wave_prog10.png 1 12 "..."
+# Waveforms: abrir el VCD con su .gtkw en GTKWave y capturar
+#   (ver waves/COMO_CAPTURAR_WAVEFORMS.md)
+gtkwave waves/10_rvc_aritmetica.vcd waves/10_rvc_aritmetica.gtkw
+
+# Diagrama del fetch y gráfico de tamaño
 dot -Tpng tools/fetch_diagram.dot -o informe/img/fetch_datapath.png
 python3 tools/size_chart.py
 ```
@@ -355,7 +359,6 @@ python3 tools/size_chart.py
 - **Decisiones de diseño:** `docs/05_extension_c.md`.
 - **Programas:** `mem/10_*.s`, `mem/11_*.s` (versiones RVC y RV32I) y sus `.mem`.
 - **Trazas completas:** `sim_out/10_rvc_aritmetica.txt`, `sim_out/11_rvc_memoria_saltos.txt`.
-- **Waveforms:** `waves/*.vcd`.
-- **Herramientas:** `tools/asm.py` (ensamblar), `tools/gen_decomp_test.py` (test del descompresor),
-  `tools/gen_rv32i_twin.py` (versión RV32I), `tools/run_all.py` (todo), `tools/wave.py`,
-  `tools/size_chart.py`, `tools/fetch_diagram.dot` (imágenes).
+- **Waveforms:** `waves/*.vcd` con sus `waves/*.gtkw` para GTKWave.
+- **Herramientas:** `tools/asm.py` (ensamblar), `tools/gen_rv32i_twin.py` (versión RV32I),
+  `tools/run_all.py` (todo), `tools/size_chart.py` y `tools/fetch_diagram.dot` (imágenes).

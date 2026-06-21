@@ -132,14 +132,14 @@ python3 tools/run_all.py
 
 Lo que hace y dónde queda:
 
-- **Test del descompresor** (`test/decomp_tb.v`, generado por `tools/gen_decomp_test.py`):
-  verifica `decompressor(16) == 32` para cada instrucción, comparando contra el ensamblador GNU
-  (34 casos).
+- **Test del descompresor** (`test/decomp_tb.v`): verifica `decompressor(16) == 32` para cada
+  instrucción; los valores esperados salen del ensamblador GNU (33 casos).
 - **Programas RVC** (`mem/10_rvc_*`, `mem/11_rvc_*`): mezclan instrucciones de 16 y 32 bits.
   De cada uno hay su versión RV32I (`mem/10_rv32i_*`, `mem/11_rv32i_*`), generada con
   `tools/gen_rv32i_twin.py`, para la comparativa de tamaño. Trazas en `sim_out/`.
-- **Imágenes del informe**: `tools/wave.py` (waveforms desde el VCD), `tools/fetch_diagram.dot`
-  (diagrama del fetch) y `tools/size_chart.py` (comparativa de tamaño).
+- **Waveforms**: se abren en GTKWave con su `.gtkw` (`waves/10_rvc_aritmetica.gtkw`,
+  `waves/11_rvc_memoria_saltos.gtkw`) y se capturan; ver `waves/COMO_CAPTURAR_WAVEFORMS.md`.
+- **Diagrama del fetch y gráfico de tamaño**: `tools/fetch_diagram.dot` y `tools/size_chart.py`.
 
 ```bash
 # Simular un programa RVC suelto

@@ -1,0 +1,12 @@
+[*] GTKWave save file - waveform E2 (extension C) - prog11 memoria/saltos
+[dumpfile] "waves/11_rvc_memoria_saltos.vcd"
+[timestart] 0
+@28
+tb_prog11.t.clk
+@22
+tb_prog11.t.dut.rvpipe.PCF[31:0]
+tb_prog11.t.dut.rvpipe.InstrF[31:0]
+@28
+tb_prog11.t.dut.rvpipe.dp.CompressedF
+@22
+tb_prog11.t.dut.rvpipe.InstrD[31:0]

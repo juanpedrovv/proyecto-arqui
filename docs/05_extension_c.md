@@ -97,11 +97,11 @@ Ese par de bits es lo único que decide si se usa la salida del descompresor y s
 
 ## Verificación
 
-1. **Test unitario del descompresor** (`test/decomp_tb.v`, generado por
-   `tools/gen_decomp_test.py`): para cada instrucción se ensambla la forma comprimida
-   (`-march=rv32ic`) y su equivalente de 32 bits (`-march=rv32i`) con el **ensamblador GNU**, y se
-   comprueba que `decompressor(16) == 32`. 33 casos, todos PASS. Compara contra la "verdad"
-   oficial, no contra lo que creemos.
+1. **Test unitario del descompresor** (`test/decomp_tb.v`): comprueba que
+   `decompressor(16) == 32` para cada instrucción. Los 32 bits esperados los sacamos ensamblando
+   cada instrucción con el **ensamblador GNU** (la comprimida con `-march=rv32ic`, su equivalente
+   con `-march=rv32i`), así comparamos contra la "verdad" oficial y no contra lo que creemos. 33
+   casos, todos PASS.
 2. **Programas end-to-end**: cada programa RVC (mezcla 16/32 bits) corre en el CPU y se compara su
    resultado con la versión RV32I equivalente. Ambos dan el mismo resultado → la expansión y la
    integración son correctas. De paso, dan la comparativa de tamaño.

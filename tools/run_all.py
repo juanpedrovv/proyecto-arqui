@@ -63,7 +63,6 @@ def main():
         sizes[p] = build_mem(p, "rv32i")
 
     print("== 2) Test unitario del decompressor ==")
-    subprocess.run([sys.executable, "tools/gen_decomp_test.py"], check=True)
     txt = run_tb("decomp_tb", ["test/decomp_tb.v", "src/decompressor.v"])
     print("   " + [l for l in txt.splitlines() if "RESULTADO" in l][0].strip())
 

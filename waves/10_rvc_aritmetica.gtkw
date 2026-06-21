@@ -1,0 +1,12 @@
+[*] GTKWave save file - waveform E2 (extension C) - prog10 aritmetica
+[dumpfile] "waves/10_rvc_aritmetica.vcd"
+[timestart] 0
+@28
+tb_prog10.t.clk
+@22
+tb_prog10.t.dut.rvpipe.PCF[31:0]
+tb_prog10.t.dut.rvpipe.InstrF[31:0]
+@28
+tb_prog10.t.dut.rvpipe.dp.CompressedF
+@22
+tb_prog10.t.dut.rvpipe.InstrD[31:0]

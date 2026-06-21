@@ -1,11 +1,20 @@
-// decomp_tb.v - GENERADO por tools/gen_decomp_test.py
-// Verifica decompressor: cada par (16 bits, 32 bits esperado)
-// viene del ensamblador GNU (rv32ic vs rv32i).
+// decomp_tb.v - Test del decompressor.
+//
+// Comprueba que cada instruccion comprimida se expande al RV32I correcto:
+// decompressor(16 bits) debe dar los 32 bits esperados. Los valores esperados
+// los saque ensamblando cada instruccion con el ensamblador GNU
+// (riscv64-unknown-elf-as -march=rv32ic para la comprimida, -march=rv32i para
+// su equivalente de 32 bits), asi comparo contra los encodings oficiales y no
+// contra una tabla escrita de memoria. Cubre las 21 del Cuadro 1, con
+// inmediatos negativos, shamt maximo y offsets de salto en ambos sentidos.
+
 module decomp_tb;
   reg  [15:0] c;
   wire [31:0] q;
   integer errors = 0;
+
   decompressor dut(.c(c), .instr(q));
+
   task check(input [15:0] cin, input [31:0] exp, input [255:0] name);
     begin
       c = cin; #1;
@@ -17,12 +26,14 @@ module decomp_tb;
       end
     end
   endtask
+
   initial begin
     $display("=== Test del decompressor (33 casos) ===");
+    // aritmetica / logica / inmediatos
     check(16'h0515, 32'h00550513, "c.addi  a0,5");
     check(16'h147d, 32'hfff40413, "c.addi  s0,-1");
     check(16'h1501, 32'hfe050513, "c.addi  a0,-32");
-    check(16'h0501, 32'h00050513, "c.li    via addi");
+    check(16'h0501, 32'h00050513, "c.addi  a0,0");
     check(16'h050e, 32'h00351513, "c.slli  a0,3");
     check(16'h057e, 32'h01f51513, "c.slli  a0,31");
     check(16'h8109, 32'h00255513, "c.srli  a0,2");
@@ -37,6 +48,7 @@ module decomp_tb;
     check(16'h6541, 32'h00010537, "c.lui   a0,0x10");
     check(16'h657d, 32'h0001f537, "c.lui   a0,0x1f");
     check(16'h757d, 32'hfffff537, "c.lui   a0,0xfffff");
+    // loads / stores
     check(16'h4588, 32'h0085a503, "c.lw    a0,8(a1)");
     check(16'h4398, 32'h0007a703, "c.lw    a4,0(a5)");
     check(16'h5ff8, 32'h07c7a703, "c.lw    a4,124(a5)");
@@ -44,6 +56,7 @@ module decomp_tb;
     check(16'h4542, 32'h01012503, "c.lwsp  a0,16(sp)");
     check(16'h557e, 32'h0fc12503, "c.lwsp  a0,252(sp)");
     check(16'hca2a, 32'h00a12a23, "c.swsp  a0,20(sp)");
+    // branches / jumps
     check(16'hc519, 32'h00050763, "c.beqz  a0,+14");
     check(16'hdd65, 32'hfe050ce3, "c.beqz  a0,-8");
     check(16'he901, 32'h00051863, "c.bnez  a0,+16");
